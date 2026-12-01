@@ -3,10 +3,8 @@
   "version": "1.0.0",
   "description": "Controle de estoque para restaurante, com avisos do que precisa comprar.",
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "dev": "wrangler dev",
     "test": "node --test test/*.test.mjs",
-    "banco:criar": "wrangler d1 create estoque",
-    "banco:migrar": "wrangler d1 migrations apply DB --remote",
     "publicar": "wrangler deploy"
   },
   "repository": {

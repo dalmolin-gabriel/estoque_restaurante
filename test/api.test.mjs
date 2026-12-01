@@ -2,7 +2,7 @@
 // Rodar: npm test
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,9 +25,8 @@ async function req(caminho, { method = "GET", body, semCookie } = {}) {
 
 before(async () => {
   const opts = { stdio: "ignore", env: { ...process.env, NO_PROXY: "*", CI: "1" } };
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", pasta], opts);
   servidor = spawn("npx", ["wrangler", "dev", "--port", String(PORTA), "--ip", "127.0.0.1", "--persist-to", pasta,
-    "--var", "APP_PASSWORD:senha-teste", "--var", "SESSION_SECRET:segredo-teste"], { ...opts, detached: true });
+    "--var", "APP_PASSWORD:senha-teste"], { ...opts, detached: true });
   for (let i = 0; i < 120; i++) {
     try { await fetch(BASE + "/api/sessao"); return; } catch { await new Promise((r) => setTimeout(r, 500)); }
   }

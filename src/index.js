@@ -31,9 +31,10 @@ async function rotear(request, env, url) {
   const { pathname } = url;
   const metodo = request.method;
 
-  if (!env.APP_PASSWORD || !env.SESSION_SECRET) {
-    throw new ErroUsuario("O sistema ainda não foi configurado (falta a senha).", 500);
+  if (!env.APP_PASSWORD) {
+    throw new ErroUsuario("O sistema ainda não foi configurado: falta a senha APP_PASSWORD na Cloudflare.", 500);
   }
+  await prepararBanco(env);
 
   if (pathname === "/api/login" && metodo === "POST") return login(request, env);
   if (pathname === "/api/logout" && metodo === "POST") {
@@ -60,7 +61,29 @@ async function rotear(request, env, url) {
   return json({ erro: "Não encontrado." }, 404);
 }
 
+/* ---------- Banco ---------- */
+
+// Cria a tabela se ela ainda não existir (primeira vez que o sistema roda).
+let bancoPronto = null;
+function prepararBanco(env) {
+  bancoPronto ??= env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS produtos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      unidade TEXT NOT NULL DEFAULT 'un',
+      quantidade REAL NOT NULL DEFAULT 0 CHECK (quantidade >= 0),
+      minimo REAL NOT NULL DEFAULT 0 CHECK (minimo >= 0),
+      atualizado_em TEXT NOT NULL DEFAULT (datetime('now'))
+    )`
+  ).run().catch((e) => { bancoPronto = null; throw e; });
+  return bancoPronto;
+}
+
 /* ---------- Senha e sessão ---------- */
+
+// SESSION_SECRET é opcional. Sem ele, a assinatura usa a própria senha:
+// trocar a senha desconecta todo mundo, o que é o esperado.
+const segredo = (env) => env.SESSION_SECRET || "estoque:" + env.APP_PASSWORD;
 
 async function login(request, env) {
   const { senha } = await corpo(request);
@@ -69,7 +92,7 @@ async function login(request, env) {
     throw new ErroUsuario("Senha incorreta.", 401);
   }
   const expira = Date.now() + SESSAO_DIAS * 864e5;
-  const token = `${expira}.${await assinar(String(expira), env.SESSION_SECRET)}`;
+  const token = `${expira}.${await assinar(String(expira), segredo(env))}`;
   return json({ ok: true }, 200, {
     "Set-Cookie": `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSAO_DIAS * 86400}`,
   });
@@ -81,7 +104,7 @@ async function sessaoValida(request, env) {
   if (!token) return false;
   const [expira, assinatura] = token.split(".");
   if (!expira || !assinatura || Number(expira) < Date.now()) return false;
-  return iguais(assinatura, await assinar(expira, env.SESSION_SECRET));
+  return iguais(assinatura, await assinar(expira, segredo(env)));
 }
 
 async function assinar(texto, segredo) {

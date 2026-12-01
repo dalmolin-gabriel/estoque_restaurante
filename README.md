@@ -35,18 +35,17 @@ Testes (sobem o sistema com um banco temporário e testam a API):
 npm test
 ```
 
-## Publicar na Cloudflare (primeira vez)
+## Publicar na Cloudflare
 
-```bash
-npx wrangler login
-npm run banco:criar          # mostra um database_id: cole em wrangler.toml
-npm run banco:migrar         # cria a tabela no banco da Cloudflare
-npx wrangler secret put APP_PASSWORD     # a senha do restaurante
-npx wrangler secret put SESSION_SECRET   # um texto longo e aleatório qualquer
-npm run publicar
-```
+Pelo painel (Workers & Pages → conectar o repositório do GitHub):
 
-Depois disso, para atualizar é só `npm run publicar`. Trocar a senha: `npx wrangler secret put APP_PASSWORD`.
+- **Branch:** o branch que tem este código.
+- **Deploy command:** `npx wrangler deploy` (já é o padrão).
+- O banco D1 é criado sozinho na primeira publicação, e a tabela é criada pelo próprio sistema.
+- Depois da primeira publicação, em **Settings → Variables and Secrets**, adicione um **Secret**
+  chamado `APP_PASSWORD` com a senha do restaurante. Sem ele, o sistema avisa que falta a senha.
+
+Trocar a senha: mude o `APP_PASSWORD`. Quem estava logado precisa entrar de novo.
 
 ## Pasta `prototipo/`
 

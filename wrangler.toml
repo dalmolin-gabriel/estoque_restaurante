@@ -9,10 +9,9 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# Banco de dados (Cloudflare D1)
-# Ao publicar: rode `npx wrangler d1 create estoque` e cole aqui o database_id que ele mostrar.
+# Banco de dados (Cloudflare D1). Sem database_id, a Cloudflare cria o banco
+# sozinha na primeira publicação. A tabela é criada pelo próprio sistema.
 [[d1_databases]]
 binding = "DB"
 database_name = "estoque"
-database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"

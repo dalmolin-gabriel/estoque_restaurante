@@ -1,3 +1,2 @@
-# Copie para .dev.vars para rodar localmente. Em produção, use `npx wrangler secret put`.
+# Copie para .dev.vars para rodar localmente. Na Cloudflare, cadastre APP_PASSWORD como segredo.
 APP_PASSWORD=1234
-SESSION_SECRET=troque-por-um-texto-longo-e-aleatorio
