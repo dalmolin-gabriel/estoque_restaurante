@@ -57,3 +57,8 @@ Pelo painel (Workers & Pages → conectar o repositório do GitHub):
 ## Pasta `prototipo/`
 
 Primeira versão, só para ver como ficaria a tela. Os dados ficam apenas no navegador. Não é usada pelo sistema.
+
+## Autores
+
+- **Gabriel Dal Molin** ([@dalmolin-gabriel](https://github.com/dalmolin-gabriel)): ideia, requisitos e publicação na Cloudflare.
+- Desenvolvido com o [Claude Code](https://claude.com/claude-code).
