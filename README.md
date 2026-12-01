@@ -60,5 +60,5 @@ Primeira versão, só para ver como ficaria a tela. Os dados ficam apenas no nav
 
 ## Autores
 
-- **Gabriel Dal Molin** ([@dalmolin-gabriel](https://github.com/dalmolin-gabriel)): ideia, requisitos e publicação na Cloudflare.
+- **Gabriel Dalmolin** ([@dalmolin-gabriel](https://github.com/dalmolin-gabriel)): ideia, requisitos e publicação na Cloudflare.
 - Desenvolvido com o [Claude Code](https://claude.com/claude-code).
