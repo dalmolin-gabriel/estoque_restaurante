@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f5f5b">
-<title>Estoque do Restaurante</title>
+<title>Controle de Estoque</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 /* Uma coluna estreita, como uma prancheta de cozinha; abas embaixo, ao alcance do polegar */
@@ -55,6 +55,10 @@ button { cursor: pointer; }
 .login form { display: flex; flex-direction: column; gap: 14px; }
 
 .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.top-links { display: flex; gap: 14px; flex-shrink: 0; }
+.troca { margin: 0; color: var(--muted); }
+.link { background: none; border: 0; padding: 4px 0; color: var(--accent); font-weight: 600; text-decoration: underline; }
+.conta { color: var(--muted); font-size: .85rem; margin: 0 0 12px; overflow-wrap: anywhere; }
 .top button { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 6px 0; }
 .search { margin-bottom: 14px; }
 .offline { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: .92rem; }
@@ -110,27 +114,62 @@ dialog h2 { margin-bottom: 4px; }
   <!-- ENTRAR -->
   <section id="login" class="login" hidden>
     <div>
-      <h1>Estoque do Restaurante</h1>
-      <p class="sub">Digite a senha do restaurante para entrar.</p>
+      <h1>Controle de Estoque</h1>
+      <p class="sub">Para restaurantes, lanchonetes e todo negócio que precisa saber o que comprar.</p>
     </div>
-    <form id="loginForm" autocomplete="off">
+    <form id="loginForm">
       <div class="field">
-        <label for="senha">Senha</label>
-        <input id="senha" type="password" autocomplete="current-password">
+        <label for="lEmail">E-mail</label>
+        <input id="lEmail" type="email" autocomplete="username" inputmode="email">
+      </div>
+      <div class="field">
+        <label for="lSenha">Senha</label>
+        <input id="lSenha" type="password" autocomplete="current-password">
       </div>
       <p class="err" id="loginErr" role="alert"></p>
-      <button class="btn" type="submit" id="entrarBtn">Entrar</button>
+      <button class="btn" type="submit">Entrar</button>
     </form>
+    <p class="troca">Ainda não tem conta? <button type="button" class="link" id="irCadastro">Criar conta</button></p>
+  </section>
+
+  <!-- CRIAR CONTA -->
+  <section id="cadastro" class="login" hidden>
+    <div>
+      <h1>Criar conta</h1>
+      <p class="sub">Use o e-mail do estabelecimento. A equipe entra com o mesmo e-mail e senha.</p>
+    </div>
+    <form id="cadastroForm">
+      <div class="field">
+        <label for="cEmail">E-mail</label>
+        <input id="cEmail" type="email" autocomplete="username" inputmode="email">
+      </div>
+      <div class="field">
+        <label for="cSenha">Senha</label>
+        <input id="cSenha" type="password" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="cConf">Repita a senha</label>
+        <input id="cConf" type="password" autocomplete="new-password">
+      </div>
+      <p class="hint">Mínimo de 8 caracteres.</p>
+      <p class="err" id="cadastroErr" role="alert"></p>
+      <button class="btn" type="submit">Criar conta e entrar</button>
+    </form>
+    <p class="troca">Já tem conta? <button type="button" class="link" id="irLogin">Entrar</button></p>
   </section>
 
   <!-- SISTEMA -->
   <section id="app" hidden>
+    <p class="conta" id="contaEmail"></p>
     <div class="top">
       <div>
         <h1 id="viewTitle">Estoque</h1>
         <p class="sub" id="viewSub"></p>
       </div>
-      <button id="sair" type="button">Sair</button>
+      <div class="top-links">
+        <button id="trocarSenha" type="button">Trocar senha</button>
+        <button id="sair" type="button">Sair</button>
+      </div>
     </div>
     <p class="offline" id="offline" hidden>Sem conexão. As alterações não estão sendo salvas.</p>
 
@@ -237,6 +276,21 @@ dialog h2 { margin-bottom: 4px; }
   </form>
 </dialog>
 
+<!-- Trocar senha -->
+<dialog id="dlgSenha">
+  <form class="form" id="senhaForm" method="dialog" autocomplete="off">
+    <div><h2>Trocar senha</h2><p class="sub">Depois de trocar, todo mundo precisa entrar de novo com a senha nova.</p></div>
+    <div class="field"><label for="tAtual">Senha atual</label><input id="tAtual" type="password" autocomplete="current-password"></div>
+    <div class="field"><label for="tNova">Senha nova</label><input id="tNova" type="password" autocomplete="new-password"></div>
+    <div class="field"><label for="tConf">Repita a senha nova</label><input id="tConf" type="password" autocomplete="new-password"></div>
+    <p class="err" id="senhaErr" role="alert"></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+      <button class="btn" type="submit">Trocar senha</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -271,7 +325,7 @@ async function api(caminho, opcoes = {}) {
   }
   $("offline").hidden = true;
   const dados = await r.json().catch(() => ({}));
-  if (r.status === 401 && caminho !== "login") { mostrarLogin(); throw new Error("Entre com a senha."); }
+  if (r.status === 401 && caminho !== "login") { mostrarLogin(); throw new Error(dados.erro || "Entre com seu e-mail e senha."); }
   if (!r.ok) throw new Error(dados.erro || "Algo deu errado. Tente de novo.");
   return dados;
 }
@@ -289,28 +343,71 @@ function atualizarLocal(p) {
 }
 
 /* ---------- Entrar / sair ---------- */
-function mostrarLogin() {
-  $("app").hidden = true; $("tabs").hidden = true; $("login").hidden = false;
-  $("senha").value = ""; $("senha").focus();
+function mostrarTela(id) {
+  for (const t of ["cadastro", "login", "app"]) $(t).hidden = t !== id;
+  $("tabs").hidden = id !== "app";
 }
-async function mostrarApp() {
-  $("login").hidden = true; $("app").hidden = false; $("tabs").hidden = false;
+function mostrarLogin() {
+  produtos = [];
+  mostrarTela("login"); $("lSenha").value = ""; $("loginErr").textContent = "";
+  ($("lEmail").value ? $("lSenha") : $("lEmail")).focus();
+}
+function mostrarCadastro() { mostrarTela("cadastro"); $("cadastroErr").textContent = ""; $("cEmail").focus(); }
+async function mostrarApp(email) {
+  $("contaEmail").textContent = email;
+  mostrarTela("app");
   mostrar("estoque");
   try { await carregar(); } catch (e) { toast(e.message); }
 }
+$("irCadastro").addEventListener("click", () => { $("cEmail").value = $("lEmail").value; mostrarCadastro(); });
+$("irLogin").addEventListener("click", () => { $("lEmail").value = $("cEmail").value; mostrarLogin(); });
+
 $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  $("entrarBtn").disabled = true;
+  const btn = e.target.querySelector("button[type=submit]");
+  btn.disabled = true;
   try {
-    await api("login", { method: "POST", body: { senha: $("senha").value } });
-    $("loginErr").textContent = "";
-    mostrarApp();
+    const { email } = await api("login", { method: "POST", body: { email: $("lEmail").value, senha: $("lSenha").value } });
+    $("lSenha").value = "";
+    mostrarApp(email);
   } catch (err) {
-    $("loginErr").textContent = err.message === "Senha incorreta." ? "Senha incorreta. Tente de novo." : err.message;
-    $("senha").select();
-  } finally { $("entrarBtn").disabled = false; }
+    $("loginErr").textContent = err.message;
+    $("lSenha").select();
+  } finally { btn.disabled = false; }
 });
+
+$("cadastroForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type=submit]");
+  try {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("cEmail").value.trim())) throw new Error("Digite um e-mail válido.");
+    if ($("cSenha").value.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+    if ($("cSenha").value !== $("cConf").value) throw new Error("As duas senhas não são iguais.");
+    btn.disabled = true;
+    const { email } = await api("cadastro", { method: "POST", body: { email: $("cEmail").value, senha: $("cSenha").value } });
+    e.target.reset();
+    await mostrarApp(email);
+    toast("Conta criada. Cadastre seu primeiro produto em Adicionar.");
+  } catch (err) {
+    $("cadastroErr").textContent = err.message;
+  } finally { btn.disabled = false; }
+});
+
 $("sair").addEventListener("click", async () => { try { await api("logout", { method: "POST" }); } catch {} mostrarLogin(); });
+
+$("trocarSenha").addEventListener("click", () => {
+  $("senhaForm").reset(); $("senhaErr").textContent = "";
+  $("dlgSenha").showModal(); $("tAtual").focus();
+});
+$("senhaForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviar(e.target, "senhaErr", async () => {
+    if ($("tNova").value.length < 8) throw new Error("A senha nova precisa ter pelo menos 8 caracteres.");
+    if ($("tNova").value !== $("tConf").value) throw new Error("As duas senhas novas não são iguais.");
+    await api("senha", { method: "POST", body: { atual: $("tAtual").value, nova: $("tNova").value } });
+    toast("Senha trocada. Passe a nova para a equipe.");
+  });
+});
 
 /* ---------- Abas ---------- */
 const TITULOS = { estoque: "Estoque", avisos: "Avisos", add: "Novo produto" };
@@ -494,7 +591,12 @@ document.addEventListener("visibilitychange", recarregarSeVisivel);
 setInterval(recarregarSeVisivel, 30000);
 
 /* ---------- Início ---------- */
-fetch("/api/sessao").then((r) => (r.ok ? mostrarApp() : mostrarLogin())).catch(() => mostrarLogin());
+(async () => {
+  try {
+    const r = await fetch("/api/sessao");
+    r.ok ? mostrarApp((await r.json()).email) : mostrarLogin();
+  } catch { mostrarLogin(); }
+})();
 </script>
 </body>
 </html>

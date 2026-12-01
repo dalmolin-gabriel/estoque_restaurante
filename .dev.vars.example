@@ -1,2 +1,0 @@
-# Copie para .dev.vars para rodar localmente. Na Cloudflare, cadastre APP_PASSWORD como segredo.
-APP_PASSWORD=1234

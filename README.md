@@ -1,11 +1,14 @@
-# Estoque do Restaurante
+# Controle de Estoque
 
-Controle de estoque para restaurante. Substitui a lista de mercado no papel: a equipe mantém
-as quantidades em dia pelo celular e o dono abre a aba **Avisos** para ver o que precisa comprar.
+Controle de estoque para restaurantes, lanchonetes e qualquer negócio que precisa saber o que comprar.
+Substitui a lista de mercado no papel: a equipe mantém as quantidades em dia pelo celular e o dono
+abre a aba **Avisos** para ver o que precisa comprar.
 
 ## O que faz
 
-- **Senha única do restaurante** para entrar (a mesma para toda a equipe).
+- **Contas com e-mail e senha.** Cada estabelecimento cria a sua e tem o próprio estoque; uma conta
+  nunca vê o estoque de outra. A equipe entra com o mesmo e-mail e senha.
+- **Trocar senha** dentro do sistema (desconecta os outros aparelhos).
 - **Estoque:** lista de produtos com botões **−** e **+**. Tocar no número abre a contagem exata;
   tocar no nome permite editar nome, unidade e mínimo, ou remover o produto.
 - **Avisos:** produtos que chegaram no mínimo ou acabaram, com uma sugestão de quanto comprar.
@@ -16,17 +19,19 @@ as quantidades em dia pelo celular e o dono abre a aba **Avisos** para ver o que
 ## Como funciona por dentro
 
 - Roda na **Cloudflare**: um Worker (`src/index.js`) atende a API em `/api/*` e entrega a página (`public/index.html`).
-- Os dados ficam no **Cloudflare D1** (banco SQLite). A tabela está em `migrations/0001_produtos.sql`.
+- Os dados ficam no **Cloudflare D1** (banco SQLite). As tabelas (`contas`, `sessoes`, `itens`) são
+  criadas pelo próprio sistema; o mesmo esquema está em `migrations/0001_produtos.sql`.
+- Senhas guardadas só como hash (PBKDF2). A sessão é um código aleatório num cookie `HttpOnly`;
+  no banco fica só o hash dele. Sair apaga a sessão.
 - O **+/−** envia "soma 1"/"tira 1" e o banco faz a conta, então duas pessoas mexendo ao mesmo tempo
   não apagam a alteração uma da outra.
-- A sessão dura 30 dias, num cookie assinado (`HttpOnly`, `Secure`).
+- A sessão dura 30 dias.
 
 ## Rodar no computador
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # senha local: 1234
-npm run dev                      # abre em http://localhost:8787
+npm run dev      # abre em http://localhost:8787 — crie uma conta para testar
 ```
 
 Testes (sobem o sistema com um banco temporário e testam a API):
@@ -42,10 +47,12 @@ Pelo painel (Workers & Pages → conectar o repositório do GitHub):
 - **Branch:** o branch que tem este código.
 - **Deploy command:** `npx wrangler deploy` (já é o padrão).
 - O banco D1 é criado sozinho na primeira publicação, e a tabela é criada pelo próprio sistema.
-- Depois da primeira publicação, em **Settings → Variables and Secrets**, adicione um **Secret**
-  chamado `APP_PASSWORD` com a senha do restaurante. Sem ele, o sistema avisa que falta a senha.
+- Não precisa configurar senha nem variável: cada estabelecimento cria a conta na tela inicial.
 
-Trocar a senha: mude o `APP_PASSWORD`. Quem estava logado precisa entrar de novo.
+## Ainda não tem
+
+- **Esqueci a senha:** precisa de um serviço de envio de e-mail.
+- **Login separado para cada funcionário.**
 
 ## Pasta `prototipo/`
 
