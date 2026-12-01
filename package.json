@@ -1,0 +1,26 @@
+{
+  "name": "estoque-restaurante",
+  "version": "1.0.0",
+  "description": "Controle de estoque para restaurante, com avisos do que precisa comprar.",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "test": "node --test test/*.test.mjs",
+    "banco:criar": "wrangler d1 create estoque",
+    "banco:migrar": "wrangler d1 migrations apply DB --remote",
+    "publicar": "wrangler deploy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dalmolin-gabriel/estoque_restaurante.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/dalmolin-gabriel/estoque_restaurante/issues"
+  },
+  "homepage": "https://github.com/dalmolin-gabriel/estoque_restaurante#readme",
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  },
+  "private": true
+}

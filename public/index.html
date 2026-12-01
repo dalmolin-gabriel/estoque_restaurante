@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5f5b">
+<title>Estoque do Restaurante</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Uma coluna estreita, como uma prancheta de cozinha; abas embaixo, ao alcance do polegar */
+:root {
+  --bg: #f3f5f2; --surface: #ffffff; --fg: #1d2420; --muted: #5f6b64; --line: #d9dfd9;
+  --accent: #1f5f5b; --accent-fg: #ffffff;
+  --warn: #a35d00; --warn-bg: #fff2dc; --crit: #b3261e; --crit-bg: #fde7e5; --ok: #2e6b3a;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141917; --surface: #1d2421; --fg: #e8ede9; --muted: #9aa8a0; --line: #2e3833;
+    --accent: #5fb3ab; --accent-fg: #0e1a18; --warn: #f0b45a; --warn-bg: #3a2c14;
+    --crit: #ff8a80; --crit-bg: #3d1d1b; --ok: #7cc98a; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.45; }
+.wrap {
+  max-width: 560px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; line-height: 1.05; }
+h2 { font-size: 1.6rem; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 600; min-height: 48px; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.btn.danger { background: transparent; color: var(--crit); border: 1.5px solid var(--crit); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; font-size: .95rem; }
+.field input, .field select { background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; min-height: 48px; width: 100%; }
+.hint { color: var(--muted); font-size: .88rem; margin: 0; }
+.err { color: var(--crit); font-size: .92rem; min-height: 1.3em; margin: 0; }
+
+.login { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.login form { display: flex; flex-direction: column; gap: 14px; }
+
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.top button { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 6px 0; }
+.search { margin-bottom: 14px; }
+.offline { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: .92rem; }
+
+.list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.item .info { min-width: 0; background: none; border: 0; padding: 4px 0; text-align: left; }
+.item .name { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.item .meta { color: var(--muted); font-size: .88rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { font-size: .75rem; font-weight: 600; border-radius: 999px; padding: 2px 8px; text-transform: uppercase; letter-spacing: .05em; }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.crit { background: var(--crit-bg); color: var(--crit); }
+.qty { display: flex; align-items: center; gap: 6px; }
+.qty button.step { width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-size: 1.4rem; font-weight: 600; line-height: 1; }
+.qty .n { font-family: var(--font-display); font-size: 1.6rem; min-width: 2.8ch; text-align: center; font-variant-numeric: tabular-nums; background: none; border: 0; border-bottom: 2px dotted var(--line); padding: 0 2px; }
+.item.low .qty .n { color: var(--warn); }
+.item.out .qty .n { color: var(--crit); }
+
+.alert-list { display: flex; flex-direction: column; gap: 10px; }
+.alert { background: var(--surface); border: 1.5px solid var(--line); border-left-width: 6px; border-radius: 10px; padding: 14px; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; }
+.alert.warn { border-left-color: var(--warn); }
+.alert.crit { border-left-color: var(--crit); }
+.alert .name { font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; }
+.alert .meta { color: var(--muted); font-size: .9rem; }
+.alert .buy { font-family: var(--font-display); font-size: 1.25rem; text-align: right; }
+.alert .buy small { display: block; font-family: var(--font-body); font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.alert .btn { grid-column: 1 / -1; min-height: 44px; padding: 8px 14px; }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+.empty strong { display: block; color: var(--ok); font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 4px; }
+
+.form { display: flex; flex-direction: column; gap: 14px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row2 > * { min-width: 0; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.actions .btn { flex: 1 1 auto; }
+
+dialog { border: 0; border-radius: 16px; padding: 20px; width: min(520px, calc(100vw - 24px)); background: var(--surface); color: var(--fg); }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { margin-bottom: 4px; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 500; max-width: calc(100vw - 32px); z-index: 5; }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabs button { background: none; border: 0; padding: 12px 4px 14px; font-weight: 600; color: var(--muted); position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; }
+.tabs button[aria-selected="true"] { color: var(--accent); }
+.tabs button[aria-selected="true"]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; background: var(--accent); border-radius: 0 0 3px 3px; }
+.tabs .count { position: absolute; top: 6px; left: calc(50% + 18px); background: var(--crit); color: #fff; font-size: .72rem; border-radius: 999px; padding: 1px 6px; font-variant-numeric: tabular-nums; }
+.tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ENTRAR -->
+  <section id="login" class="login" hidden>
+    <div>
+      <h1>Estoque do Restaurante</h1>
+      <p class="sub">Digite a senha do restaurante para entrar.</p>
+    </div>
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password">
+      </div>
+      <p class="err" id="loginErr" role="alert"></p>
+      <button class="btn" type="submit" id="entrarBtn">Entrar</button>
+    </form>
+  </section>
+
+  <!-- SISTEMA -->
+  <section id="app" hidden>
+    <div class="top">
+      <div>
+        <h1 id="viewTitle">Estoque</h1>
+        <p class="sub" id="viewSub"></p>
+      </div>
+      <button id="sair" type="button">Sair</button>
+    </div>
+    <p class="offline" id="offline" hidden>Sem conexão. As alterações não estão sendo salvas.</p>
+
+    <div id="v-estoque">
+      <div class="field search">
+        <label for="busca" class="hint">Buscar produto</label>
+        <input id="busca" type="search" placeholder="Ex.: ovos">
+      </div>
+      <div class="list" id="lista"></div>
+      <p class="hint" style="margin-top:14px">Toque no número para digitar a contagem exata. Toque no nome para editar.</p>
+    </div>
+
+    <div id="v-avisos" hidden>
+      <div class="alert-list" id="avisos"></div>
+    </div>
+
+    <div id="v-add" hidden>
+      <form class="form" id="addForm" autocomplete="off">
+        <div class="field">
+          <label for="aNome">Nome do produto</label>
+          <input id="aNome" maxlength="60" placeholder="Ex.: Ovos">
+        </div>
+        <div class="field">
+          <label for="aUn">Unidade</label>
+          <select id="aUn" class="unidades"></select>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="aQtd">Quantidade atual</label>
+            <input id="aQtd" type="text" inputmode="decimal" value="0">
+          </div>
+          <div class="field">
+            <label for="aMin">Mínimo (aviso)</label>
+            <input id="aMin" type="text" inputmode="decimal" value="5">
+          </div>
+        </div>
+        <p class="hint">Quando a quantidade chegar no mínimo, o produto aparece em <strong>Avisos</strong> para comprar.</p>
+        <p class="err" id="addErr" role="alert"></p>
+        <button class="btn" type="submit">Adicionar produto</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" id="tabs" role="tablist" hidden>
+  <button type="button" role="tab" data-v="estoque" aria-selected="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Estoque
+  </button>
+  <button type="button" role="tab" data-v="avisos" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>Avisos<span class="count" id="count" hidden></span>
+  </button>
+  <button type="button" role="tab" data-v="add" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Adicionar
+  </button>
+</nav>
+
+<!-- Contagem exata -->
+<dialog id="dlgQtd">
+  <form class="form" id="qtdForm" method="dialog">
+    <div><h2 id="qtdTitulo"></h2><p class="sub">Quanto tem agora?</p></div>
+    <div class="field">
+      <label for="qtdValor" id="qtdLabel">Quantidade</label>
+      <input id="qtdValor" type="text" inputmode="decimal">
+    </div>
+    <p class="err" id="qtdErr" role="alert"></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+      <button class="btn" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Editar produto -->
+<dialog id="dlgEdit">
+  <form class="form" id="editForm" method="dialog">
+    <h2>Editar produto</h2>
+    <div class="field"><label for="eNome">Nome</label><input id="eNome" maxlength="60"></div>
+    <div class="row2">
+      <div class="field"><label for="eUn">Unidade</label><select id="eUn" class="unidades"></select></div>
+      <div class="field"><label for="eMin">Mínimo (aviso)</label><input id="eMin" type="text" inputmode="decimal"></div>
+    </div>
+    <p class="err" id="editErr" role="alert"></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+      <button class="btn" type="submit">Salvar</button>
+    </div>
+    <button class="btn danger" type="button" id="eRemover">Remover produto</button>
+  </form>
+</dialog>
+
+<!-- Comprei -->
+<dialog id="dlgCompra">
+  <form class="form" id="compraForm" method="dialog">
+    <div><h2 id="compraTitulo"></h2><p class="sub" id="compraSub"></p></div>
+    <div class="field">
+      <label for="compraValor" id="compraLabel">Quanto comprou?</label>
+      <input id="compraValor" type="text" inputmode="decimal">
+    </div>
+    <p class="err" id="compraErr" role="alert"></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+      <button class="btn" type="submit">Somar ao estoque</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const UNIDADES = { un: "Unidade (un)", dz: "Dúzia (dz)", kg: "Quilo (kg)", g: "Grama (g)", L: "Litro (L)", ml: "Mililitro (ml)", pct: "Pacote (pct)", cx: "Caixa (cx)", lata: "Lata", fardo: "Fardo" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 3, useGrouping: false });
+// Aceita "1,5" e "1.5". Com vírgula, pontos são separador de milhar ("1.000,5").
+const num = (s) => { let t = String(s).trim(); if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); return t === "" ? NaN : Number(t); };
+const status = (p) => (p.quantidade <= 0 ? "out" : p.quantidade <= p.minimo ? "low" : "ok");
+const sugestao = (p) => Math.max(p.minimo * 2 - p.quantidade, 1);
+
+document.querySelectorAll("select.unidades").forEach((s) => {
+  s.innerHTML = Object.entries(UNIDADES).map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+});
+
+let produtos = [];
+let aba = "estoque";
+
+/* ---------- Comunicação com o servidor ---------- */
+async function api(caminho, opcoes = {}) {
+  let r;
+  try {
+    r = await fetch("/api/" + caminho, {
+      ...opcoes,
+      headers: { "Content-Type": "application/json" },
+      body: opcoes.body ? JSON.stringify(opcoes.body) : undefined,
+    });
+  } catch {
+    $("offline").hidden = false;
+    throw new Error("Sem conexão com a internet. Tente de novo.");
+  }
+  $("offline").hidden = true;
+  const dados = await r.json().catch(() => ({}));
+  if (r.status === 401 && caminho !== "login") { mostrarLogin(); throw new Error("Entre com a senha."); }
+  if (!r.ok) throw new Error(dados.erro || "Algo deu errado. Tente de novo.");
+  return dados;
+}
+
+async function carregar() {
+  const { produtos: lista } = await api("produtos");
+  produtos = lista;
+  render();
+}
+
+function atualizarLocal(p) {
+  const i = produtos.findIndex((x) => x.id === p.id);
+  if (i >= 0) produtos[i] = p; else produtos.push(p);
+  produtos.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/* ---------- Entrar / sair ---------- */
+function mostrarLogin() {
+  $("app").hidden = true; $("tabs").hidden = true; $("login").hidden = false;
+  $("senha").value = ""; $("senha").focus();
+}
+async function mostrarApp() {
+  $("login").hidden = true; $("app").hidden = false; $("tabs").hidden = false;
+  mostrar("estoque");
+  try { await carregar(); } catch (e) { toast(e.message); }
+}
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("entrarBtn").disabled = true;
+  try {
+    await api("login", { method: "POST", body: { senha: $("senha").value } });
+    $("loginErr").textContent = "";
+    mostrarApp();
+  } catch (err) {
+    $("loginErr").textContent = err.message === "Senha incorreta." ? "Senha incorreta. Tente de novo." : err.message;
+    $("senha").select();
+  } finally { $("entrarBtn").disabled = false; }
+});
+$("sair").addEventListener("click", async () => { try { await api("logout", { method: "POST" }); } catch {} mostrarLogin(); });
+
+/* ---------- Abas ---------- */
+const TITULOS = { estoque: "Estoque", avisos: "Avisos", add: "Novo produto" };
+function mostrar(v) {
+  aba = v;
+  for (const k of Object.keys(TITULOS)) $("v-" + k).hidden = k !== v;
+  document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === v));
+  $("viewTitle").textContent = TITULOS[v];
+  render();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => mostrar(b.dataset.v)));
+
+/* ---------- Desenhar ---------- */
+function render() {
+  const baixos = produtos.filter((p) => status(p) !== "ok");
+  $("count").hidden = baixos.length === 0;
+  $("count").textContent = baixos.length;
+
+  $("viewSub").textContent =
+    aba === "estoque" ? `${produtos.length} ${produtos.length === 1 ? "produto cadastrado" : "produtos cadastrados"}` :
+    aba === "avisos" ? (baixos.length ? `${baixos.length} ${baixos.length === 1 ? "produto precisa" : "produtos precisam"} ser comprados` : "") :
+    "Cadastre um produto e o mínimo para aviso.";
+
+  const q = $("busca").value.trim().toLowerCase();
+  const lista = produtos.filter((p) => p.nome.toLowerCase().includes(q));
+  $("lista").innerHTML = lista.length ? lista.map((p) => {
+    const st = status(p);
+    const pill = st === "out" ? '<span class="pill crit">Acabou</span>' : st === "low" ? '<span class="pill warn">Comprar</span>' : "";
+    return `<div class="item ${st}" data-id="${p.id}">
+      <button type="button" class="info" data-a="editar">
+        <div class="name">${esc(p.nome)}</div>
+        <div class="meta">mín. ${fmt(p.minimo)} ${esc(p.unidade)} ${pill}</div>
+      </button>
+      <div class="qty">
+        <button type="button" class="step" data-a="menos" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
+        <button type="button" class="n" data-a="contar" aria-label="${fmt(p.quantidade)} ${esc(p.unidade)}. Digitar contagem">${fmt(p.quantidade)}</button>
+        <button type="button" class="step" data-a="mais" aria-label="Somar 1 em ${esc(p.nome)}">+</button>
+      </div>
+    </div>`;
+  }).join("") : `<p class="empty">${produtos.length ? "Nenhum produto encontrado." : "Nenhum produto ainda. Cadastre o primeiro na aba <strong>Adicionar</strong>."}</p>`;
+
+  const ord = [...baixos].sort((a, b) => a.quantidade / (a.minimo || 1) - b.quantidade / (b.minimo || 1));
+  $("avisos").innerHTML = ord.length ? ord.map((p) => {
+    const st = status(p);
+    return `<div class="alert ${st === "out" ? "crit" : "warn"}" data-id="${p.id}">
+      <div style="min-width:0">
+        <div class="name">${esc(p.nome)}</div>
+        <div class="meta">${st === "out" ? "Acabou" : `Restam ${fmt(p.quantidade)} ${esc(p.unidade)}`} · mín. ${fmt(p.minimo)} ${esc(p.unidade)}</div>
+      </div>
+      <div class="buy"><small>Comprar</small>${fmt(sugestao(p))} ${esc(p.unidade)}</div>
+      <button type="button" class="btn ghost" data-a="comprei">Comprei</button>
+    </div>`;
+  }).join("") : `<div class="empty"><strong>Tudo em ordem</strong>Nenhum produto abaixo do mínimo.</div>`;
+}
+
+$("busca").addEventListener("input", render);
+
+/* ---------- Ações na lista ---------- */
+let atual = null; // produto aberto num diálogo
+
+$("lista").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const p = produtos.find((x) => x.id === Number(b.closest(".item").dataset.id)); if (!p) return;
+  const a = b.dataset.a;
+  if (a === "mais" || a === "menos") {
+    if (a === "menos" && p.quantidade <= 0) return;
+    const delta = a === "mais" ? 1 : -1;
+    const antes = p.quantidade;
+    p.quantidade = Math.max(0, antes + delta); render(); // mostra na hora
+    try { atualizarLocal((await api(`produtos/${p.id}/ajuste`, { method: "POST", body: { delta } })).produto); }
+    catch (err) { p.quantidade = antes; toast(err.message); }
+    render();
+  }
+  if (a === "contar") {
+    atual = p;
+    $("qtdTitulo").textContent = p.nome;
+    $("qtdLabel").textContent = `Quantidade (${p.unidade})`;
+    $("qtdValor").value = fmt(p.quantidade); $("qtdErr").textContent = "";
+    abrir("dlgQtd", "qtdValor");
+  }
+  if (a === "editar") {
+    atual = p;
+    $("eNome").value = p.nome; $("eUn").value = p.unidade; $("eMin").value = fmt(p.minimo);
+    $("editErr").textContent = ""; $("eRemover").dataset.confirmar = ""; $("eRemover").textContent = "Remover produto";
+    abrir("dlgEdit", "eNome");
+  }
+});
+
+$("avisos").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-a='comprei']"); if (!b) return;
+  const p = produtos.find((x) => x.id === Number(b.closest(".alert").dataset.id)); if (!p) return;
+  atual = p;
+  $("compraTitulo").textContent = p.nome;
+  $("compraSub").textContent = `Tem ${fmt(p.quantidade)} ${p.unidade} no estoque.`;
+  $("compraLabel").textContent = `Quanto comprou? (${p.unidade})`;
+  $("compraValor").value = fmt(sugestao(p)); $("compraErr").textContent = "";
+  abrir("dlgCompra", "compraValor");
+});
+
+function abrir(id, foco) { $(id).showModal(); const i = $(foco); i.focus(); i.select(); }
+document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+
+async function enviar(form, errId, acao) {
+  const btn = form.querySelector("button[type=submit]");
+  btn.disabled = true;
+  try { await acao(); form.closest("dialog").close(); }
+  catch (err) { $(errId).textContent = err.message; }
+  finally { btn.disabled = false; }
+}
+
+$("qtdForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviar(e.target, "qtdErr", async () => {
+    const v = num($("qtdValor").value);
+    if (!(v >= 0)) throw new Error("Digite um número de 0 para cima.");
+    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { quantidade: v } })).produto);
+    render(); toast(`${atual.nome}: ${fmt(v)} ${atual.unidade}`);
+  });
+});
+
+$("editForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviar(e.target, "editErr", async () => {
+    const minimo = num($("eMin").value);
+    if (!(minimo >= 0)) throw new Error("O mínimo precisa ser um número de 0 para cima.");
+    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { nome: $("eNome").value, unidade: $("eUn").value, minimo } })).produto);
+    render(); toast("Produto atualizado");
+  });
+});
+
+$("eRemover").addEventListener("click", async (e) => {
+  const b = e.currentTarget;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = "1"; b.textContent = `Toque de novo para remover ${atual.nome}`; return; }
+  try {
+    await api(`produtos/${atual.id}`, { method: "DELETE" });
+    produtos = produtos.filter((x) => x.id !== atual.id);
+    $("dlgEdit").close(); render(); toast(`${atual.nome} removido`);
+  } catch (err) { $("editErr").textContent = err.message; }
+});
+
+$("compraForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviar(e.target, "compraErr", async () => {
+    const v = num($("compraValor").value);
+    if (!(v > 0)) throw new Error("Digite quanto comprou (maior que 0).");
+    atualizarLocal((await api(`produtos/${atual.id}/ajuste`, { method: "POST", body: { delta: v } })).produto);
+    render(); toast(`Somado: ${fmt(v)} ${atual.unidade} de ${atual.nome}`);
+  });
+});
+
+/* ---------- Adicionar ---------- */
+$("addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const nome = $("aNome").value.trim();
+  const quantidade = num($("aQtd").value), minimo = num($("aMin").value);
+  const btn = e.target.querySelector("button[type=submit]");
+  try {
+    if (!nome) throw new Error("Escreva o nome do produto.");
+    if (!(quantidade >= 0) || !(minimo >= 0)) throw new Error("Quantidade e mínimo precisam ser números de 0 para cima.");
+    btn.disabled = true;
+    const { produto } = await api("produtos", { method: "POST", body: { nome, unidade: $("aUn").value, quantidade, minimo } });
+    atualizarLocal(produto);
+    $("addErr").textContent = "";
+    e.target.reset(); $("aQtd").value = 0; $("aMin").value = 5;
+    toast(`${produto.nome} adicionado`);
+    mostrar("estoque");
+  } catch (err) { $("addErr").textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- Avisos rápidos ---------- */
+let tt;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 2500); }
+
+/* ---------- Manter a lista em dia com o que a equipe mexe ---------- */
+function recarregarSeVisivel() {
+  if (document.visibilityState === "visible" && !$("app").hidden && !document.querySelector("dialog[open]")) carregar().catch(() => {});
+}
+document.addEventListener("visibilitychange", recarregarSeVisivel);
+setInterval(recarregarSeVisivel, 30000);
+
+/* ---------- Início ---------- */
+fetch("/api/sessao").then((r) => (r.ok ? mostrarApp() : mostrarLogin())).catch(() => mostrarLogin());
+</script>
+</body>
+</html>

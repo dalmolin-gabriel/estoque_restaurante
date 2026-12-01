@@ -1,0 +1,18 @@
+name = "estoque-restaurante"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# Página (HTML/CSS/JS) servida direto pela Cloudflare
+[assets]
+directory = "public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Banco de dados (Cloudflare D1)
+# Ao publicar: rode `npx wrangler d1 create estoque` e cole aqui o database_id que ele mostrar.
+[[d1_databases]]
+binding = "DB"
+database_name = "estoque"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
