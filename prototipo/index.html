@@ -1,0 +1,375 @@
+<title>Estoque do Restaurante</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: one narrow column like a kitchen clipboard; sticky tab bar at the bottom for thumbs */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --fg: #1d2420;
+  --muted: #5f6b64;
+  --line: #d9dfd9;
+  --accent: #1f5f5b;
+  --accent-fg: #ffffff;
+  --warn: #a35d00;
+  --warn-bg: #fff2dc;
+  --crit: #b3261e;
+  --crit-bg: #fde7e5;
+  --ok: #2e6b3a;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141917; --surface: #1d2421; --fg: #e8ede9; --muted: #9aa8a0; --line: #2e3833;
+    --accent: #5fb3ab; --accent-fg: #0e1a18; --warn: #f0b45a; --warn-bg: #3a2c14;
+    --crit: #ff8a80; --crit-bg: #3d1d1b; --ok: #7cc98a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141917; --surface: #1d2421; --fg: #e8ede9; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5fb3ab; --accent-fg: #0e1a18; --warn: #f0b45a; --warn-bg: #3a2c14;
+  --crit: #ff8a80; --crit-bg: #3d1d1b; --ok: #7cc98a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+}
+.wrap {
+  max-width: 560px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 110px;
+}
+h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: .01em; text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; line-height: 1.05; }
+h2 { font-size: 1.5rem; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn {
+  background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 10px;
+  padding: 12px 18px; font-weight: 600; min-height: 48px;
+}
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; font-size: .95rem; }
+.field input, .field select {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; min-height: 48px; width: 100%;
+}
+.hint { color: var(--muted); font-size: .88rem; }
+.err { color: var(--crit); font-size: .92rem; min-height: 1.3em; margin: 0; }
+
+/* Login */
+.login { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.login form { display: flex; flex-direction: column; gap: 14px; }
+.badge-proto {
+  align-self: flex-start; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted); border: 1px dashed var(--muted); border-radius: 999px; padding: 3px 10px;
+}
+
+/* Header */
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.top button { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 6px 0; }
+
+/* Search */
+.search { margin-bottom: 14px; }
+
+/* Product list */
+.list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.item {
+  display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center;
+  padding: 14px 0; border-bottom: 1px solid var(--line);
+}
+.item .name { font-weight: 600; font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
+.item .meta { color: var(--muted); font-size: .88rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { font-size: .75rem; font-weight: 600; border-radius: 999px; padding: 2px 8px; text-transform: uppercase; letter-spacing: .05em; }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.crit { background: var(--crit-bg); color: var(--crit); }
+.qty { display: flex; align-items: center; gap: 6px; }
+.qty button {
+  width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface);
+  font-size: 1.4rem; font-weight: 600; line-height: 1;
+}
+.qty .n { font-family: var(--font-display); font-size: 1.6rem; min-width: 2.6ch; text-align: center; font-variant-numeric: tabular-nums; }
+.item.low .qty .n { color: var(--warn); }
+.item.out .qty .n { color: var(--crit); }
+.del { grid-column: 1 / -1; justify-self: start; background: none; border: 0; color: var(--muted); font-size: .85rem; padding: 0; text-decoration: underline; }
+
+/* Alerts */
+.alert-list { display: flex; flex-direction: column; gap: 10px; }
+.alert {
+  background: var(--surface); border: 1.5px solid var(--line); border-left-width: 6px; border-radius: 10px;
+  padding: 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
+}
+.alert.warn { border-left-color: var(--warn); }
+.alert.crit { border-left-color: var(--crit); }
+.alert .name { font-weight: 600; font-size: 1.1rem; }
+.alert .meta { color: var(--muted); font-size: .9rem; }
+.alert .buy { font-family: var(--font-display); font-size: 1.25rem; text-align: right; }
+.alert .buy small { display: block; font-family: var(--font-body); font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+.empty strong { display: block; color: var(--ok); font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 4px; }
+
+/* Add form */
+.add { display: flex; flex-direction: column; gap: 14px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row2 > * { min-width: 0; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 500;
+}
+
+/* Tab bar */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px));
+}
+.tabs button {
+  background: none; border: 0; padding: 12px 4px 14px; font-weight: 600; color: var(--muted); position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px;
+}
+.tabs button[aria-selected="true"] { color: var(--accent); }
+.tabs button[aria-selected="true"]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; background: var(--accent); border-radius: 0 0 3px 3px; }
+.tabs .count {
+  position: absolute; top: 6px; left: calc(50% + 18px); background: var(--crit); color: #fff;
+  font-size: .72rem; border-radius: 999px; padding: 1px 6px; font-variant-numeric: tabular-nums;
+}
+.tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.note { margin-top: 26px; font-size: .85rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 12px; }
+@media (prefers-reduced-motion: no-preference) { .toast { transition: opacity .2s; } }
+</style>
+
+<div class="wrap">
+  <!-- LOGIN -->
+  <section id="login" class="login">
+    <span class="badge-proto">Protótipo</span>
+    <div>
+      <h1>Estoque do Restaurante</h1>
+      <p class="sub">Digite a senha do restaurante para entrar.</p>
+    </div>
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" inputmode="numeric" placeholder="••••">
+      </div>
+      <p class="err" id="loginErr"></p>
+      <button class="btn" type="submit">Entrar</button>
+      <p class="hint">Senha de teste deste protótipo: <strong>1234</strong></p>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <section id="app" hidden>
+    <div class="top">
+      <div>
+        <h1 id="viewTitle">Estoque</h1>
+        <p class="sub" id="viewSub"></p>
+      </div>
+      <button id="sair" type="button">Sair</button>
+    </div>
+
+    <!-- Estoque -->
+    <div id="v-estoque">
+      <div class="field search">
+        <label for="busca" class="hint">Buscar produto</label>
+        <input id="busca" type="search" placeholder="Ex.: ovos">
+      </div>
+      <div class="list" id="lista"></div>
+      <p class="note">Os produtos que aparecem já cadastrados são exemplos. Neste protótipo, os dados ficam salvos só neste aparelho.</p>
+    </div>
+
+    <!-- Avisos -->
+    <div id="v-avisos" hidden>
+      <div class="alert-list" id="avisos"></div>
+    </div>
+
+    <!-- Adicionar -->
+    <div id="v-add" hidden>
+      <form class="add" id="addForm" autocomplete="off">
+        <div class="field">
+          <label for="pNome">Nome do produto</label>
+          <input id="pNome" placeholder="Ex.: Ovos" required>
+        </div>
+        <div class="field">
+          <label for="pUn">Unidade</label>
+          <select id="pUn">
+            <option value="un">Unidade (un)</option>
+            <option value="dz">Dúzia (dz)</option>
+            <option value="kg">Quilo (kg)</option>
+            <option value="L">Litro (L)</option>
+            <option value="pct">Pacote (pct)</option>
+            <option value="cx">Caixa (cx)</option>
+          </select>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="pQtd">Quantidade atual</label>
+            <input id="pQtd" type="number" inputmode="decimal" min="0" step="any" value="0" required>
+          </div>
+          <div class="field">
+            <label for="pMin">Mínimo (aviso)</label>
+            <input id="pMin" type="number" inputmode="decimal" min="0" step="any" value="5" required>
+          </div>
+        </div>
+        <p class="hint">Quando a quantidade chegar no mínimo, o produto aparece em <strong>Avisos</strong> para comprar.</p>
+        <p class="err" id="addErr"></p>
+        <button class="btn" type="submit">Adicionar produto</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" id="tabs" role="tablist" hidden>
+  <button type="button" role="tab" data-v="estoque" aria-selected="true">
+    <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Estoque
+  </button>
+  <button type="button" role="tab" data-v="avisos" aria-selected="false">
+    <svg viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>Avisos<span class="count" id="count" hidden></span>
+  </button>
+  <button type="button" role="tab" data-v="add" aria-selected="false">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Adicionar
+  </button>
+</nav>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const SENHA = "1234";
+const KEY = "estoque-prototipo-v1";
+const EXEMPLOS = [
+  { id: 1, nome: "Ovos", un: "un", qtd: 5, min: 12 },
+  { id: 2, nome: "Óleo de soja", un: "L", qtd: 1, min: 3 },
+  { id: 3, nome: "Arroz", un: "kg", qtd: 18, min: 10 },
+  { id: 4, nome: "Tomate", un: "kg", qtd: 0, min: 3 },
+  { id: 5, nome: "Feijão preto", un: "kg", qtd: 9, min: 5 },
+  { id: 6, nome: "Sal", un: "kg", qtd: 4, min: 2 },
+  { id: 7, nome: "Leite", un: "L", qtd: 6, min: 6 },
+];
+
+function load() {
+  try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
+  return EXEMPLOS.map(p => ({ ...p }));
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(produtos)); } catch (e) {} }
+let produtos = load();
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number.isInteger(n) ? String(n) : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+const status = p => p.qtd <= 0 ? "out" : p.qtd <= p.min ? "low" : "ok";
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* Login */
+function entrar() { $("login").hidden = true; $("app").hidden = false; $("tabs").hidden = false; show("estoque"); }
+try { if (sessionStorage.getItem("logado") === "1") entrar(); } catch (e) {}
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if ($("senha").value === SENHA) {
+    $("loginErr").textContent = "";
+    try { sessionStorage.setItem("logado", "1"); } catch (e) {}
+    entrar();
+  } else {
+    $("loginErr").textContent = "Senha incorreta. Tente de novo.";
+    $("senha").select();
+  }
+});
+$("sair").addEventListener("click", () => {
+  try { sessionStorage.removeItem("logado"); } catch (e) {}
+  $("app").hidden = true; $("tabs").hidden = true; $("login").hidden = false; $("senha").value = "";
+});
+
+/* Tabs */
+const TITULOS = { estoque: "Estoque", avisos: "Avisos", add: "Novo produto" };
+function show(v) {
+  for (const k of ["estoque", "avisos", "add"]) $("v-" + k).hidden = k !== v;
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v));
+  $("viewTitle").textContent = TITULOS[v];
+  render();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+
+/* Render */
+function render() {
+  const baixos = produtos.filter(p => status(p) !== "ok");
+  $("count").hidden = baixos.length === 0;
+  $("count").textContent = baixos.length;
+
+  const cur = [...document.querySelectorAll(".tabs button")].find(b => b.getAttribute("aria-selected") === "true").dataset.v;
+  $("viewSub").textContent =
+    cur === "estoque" ? `${produtos.length} produtos cadastrados` :
+    cur === "avisos" ? (baixos.length ? `${baixos.length} ${baixos.length === 1 ? "produto precisa" : "produtos precisam"} ser comprados` : "") :
+    "Cadastre um produto e o mínimo para aviso.";
+
+  // Estoque
+  const q = $("busca").value.trim().toLowerCase();
+  const lista = produtos.filter(p => p.nome.toLowerCase().includes(q)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  $("lista").innerHTML = lista.length ? lista.map(p => {
+    const st = status(p);
+    const pill = st === "out" ? '<span class="pill crit">Acabou</span>' : st === "low" ? '<span class="pill warn">Comprar</span>' : "";
+    return `<div class="item ${st}" data-id="${p.id}">
+      <div style="min-width:0">
+        <div class="name">${esc(p.nome)}</div>
+        <div class="meta">mín. ${fmt(p.min)} ${p.un} ${pill}</div>
+      </div>
+      <div class="qty">
+        <button type="button" data-a="menos" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
+        <span class="n" aria-label="Quantidade">${fmt(p.qtd)}</span>
+        <button type="button" data-a="mais" aria-label="Somar 1 em ${esc(p.nome)}">+</button>
+      </div>
+      <button type="button" class="del" data-a="del">Remover ${esc(p.nome)}</button>
+    </div>`;
+  }).join("") : `<p class="empty">Nenhum produto encontrado.</p>`;
+
+  // Avisos
+  const ord = baixos.sort((a, b) => (a.qtd / (a.min || 1)) - (b.qtd / (b.min || 1)));
+  $("avisos").innerHTML = ord.length ? ord.map(p => {
+    const st = status(p);
+    const sugestao = Math.max(p.min * 2 - p.qtd, 1);
+    return `<div class="alert ${st === "out" ? "crit" : "warn"}">
+      <div>
+        <div class="name">${esc(p.nome)}</div>
+        <div class="meta">${st === "out" ? "Acabou" : `Restam ${fmt(p.qtd)} ${p.un}`} · mín. ${fmt(p.min)} ${p.un}</div>
+      </div>
+      <div class="buy"><small>Comprar</small>${fmt(sugestao)} ${p.un}</div>
+    </div>`;
+  }).join("") : `<div class="empty"><strong>Tudo em ordem</strong>Nenhum produto abaixo do mínimo.</div>`;
+}
+
+$("busca").addEventListener("input", render);
+$("lista").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const id = Number(b.closest(".item").dataset.id);
+  const p = produtos.find(x => x.id === id); if (!p) return;
+  if (b.dataset.a === "mais") p.qtd = Math.round((p.qtd + 1) * 100) / 100;
+  if (b.dataset.a === "menos") p.qtd = Math.max(0, Math.round((p.qtd - 1) * 100) / 100);
+  if (b.dataset.a === "del") {
+    if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "Toque de novo para remover"; return; }
+    produtos = produtos.filter(x => x.id !== id); toast(`${p.nome} removido`);
+  }
+  save(); render();
+});
+
+/* Adicionar */
+$("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const nome = $("pNome").value.trim();
+  const qtd = parseFloat($("pQtd").value), min = parseFloat($("pMin").value);
+  if (!nome) { $("addErr").textContent = "Escreva o nome do produto."; return; }
+  if (isNaN(qtd) || qtd < 0 || isNaN(min) || min < 0) { $("addErr").textContent = "Quantidade e mínimo precisam ser números de 0 para cima."; return; }
+  if (produtos.some(p => p.nome.toLowerCase() === nome.toLowerCase())) { $("addErr").textContent = `${nome} já está cadastrado. Ajuste a quantidade na aba Estoque.`; return; }
+  $("addErr").textContent = "";
+  produtos.push({ id: Date.now(), nome, un: $("pUn").value, qtd, min });
+  save();
+  $("addForm").reset(); $("pQtd").value = 0; $("pMin").value = 5;
+  toast(`${nome} adicionado`);
+  show("estoque");
+});
+
+let tt;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2200); }
+</script>
