@@ -89,12 +89,23 @@ function prepararBanco(env) {
         unidade TEXT NOT NULL DEFAULT 'un',
         quantidade REAL NOT NULL DEFAULT 0 CHECK (quantidade >= 0),
         minimo REAL NOT NULL DEFAULT 0 CHECK (minimo >= 0),
+        comprar REAL CHECK (comprar > 0),
         atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
         UNIQUE (conta_id, nome)
       )`,
     ].map((sql) => env.DB.prepare(sql))
-  ).catch((e) => { bancoPronto = null; throw e; });
+  )
+    .then(() => adicionarColuna(env, "itens", "comprar", "REAL CHECK (comprar > 0)"))
+    .catch((e) => { bancoPronto = null; throw e; });
   return bancoPronto;
+}
+
+// Bancos criados antes de uma coluna existir ganham a coluna aqui.
+async function adicionarColuna(env, tabela, coluna, tipo) {
+  const { results } = await env.DB.prepare(`PRAGMA table_info(${tabela})`).all();
+  if (!results.some((c) => c.name === coluna)) {
+    await env.DB.prepare(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${tipo}`).run();
+  }
 }
 
 /* ---------- Contas e sessões ---------- */
@@ -211,7 +222,8 @@ async function iguais(a, b) {
 
 /* ---------- Itens do estoque (sempre da conta logada) ---------- */
 
-const COLUNAS = "id, nome, unidade, quantidade, minimo, atualizado_em";
+// comprar: quanto o responsável quer comprar quando o item chega no mínimo (opcional).
+const COLUNAS = "id, nome, unidade, quantidade, minimo, comprar, atualizado_em";
 
 async function listar(env, conta) {
   const { results } = await env.DB.prepare(`SELECT ${COLUNAS} FROM itens WHERE conta_id = ? ORDER BY nome COLLATE NOCASE`)
@@ -225,10 +237,11 @@ async function criar(request, env, conta) {
   const unidade = validarUnidade(b.unidade ?? "un");
   const quantidade = validarNumero(b.quantidade ?? 0, "Quantidade");
   const minimo = validarNumero(b.minimo ?? 0, "Mínimo");
+  const comprar = validarComprar(b.comprar ?? null);
   try {
     const p = await env.DB.prepare(
-      `INSERT INTO itens (conta_id, nome, unidade, quantidade, minimo) VALUES (?, ?, ?, ?, ?) RETURNING ${COLUNAS}`
-    ).bind(conta.id, nome, unidade, quantidade, minimo).first();
+      `INSERT INTO itens (conta_id, nome, unidade, quantidade, minimo, comprar) VALUES (?, ?, ?, ?, ?, ?) RETURNING ${COLUNAS}`
+    ).bind(conta.id, nome, unidade, quantidade, minimo, comprar).first();
     return json({ produto: p }, 201);
   } catch (e) {
     if (String(e.message).includes("UNIQUE")) throw new ErroUsuario(`${nome} já está cadastrado.`, 409);
@@ -243,6 +256,7 @@ async function editar(request, env, conta, id) {
   if (b.unidade !== undefined) { campos.push("unidade = ?"); valores.push(validarUnidade(b.unidade)); }
   if (b.quantidade !== undefined) { campos.push("quantidade = ?"); valores.push(validarNumero(b.quantidade, "Quantidade")); }
   if (b.minimo !== undefined) { campos.push("minimo = ?"); valores.push(validarNumero(b.minimo, "Mínimo")); }
+  if (b.comprar !== undefined) { campos.push("comprar = ?"); valores.push(validarComprar(b.comprar)); }
   if (!campos.length) throw new ErroUsuario("Nada para alterar.");
   try {
     const p = await env.DB.prepare(
@@ -310,6 +324,15 @@ function validarUnidade(v) {
 function validarNumero(v, rotulo) {
   if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1e6) {
     throw new ErroUsuario(`${rotulo} precisa ser um número de 0 para cima.`);
+  }
+  return Math.round(v * 1000) / 1000;
+}
+
+// Vazio (null) quer dizer "ninguém definiu quanto comprar".
+function validarComprar(v) {
+  if (v === null) return null;
+  if (typeof v !== "number" || !Number.isFinite(v) || v <= 0 || v > 1e6) {
+    throw new ErroUsuario("Quanto comprar precisa ser um número maior que 0, ou ficar em branco.");
   }
   return Math.round(v * 1000) / 1000;
 }

@@ -90,8 +90,10 @@ button { cursor: pointer; }
 .alert.crit { border-left-color: var(--crit); }
 .alert .name { font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; }
 .alert .meta { color: var(--muted); font-size: .9rem; }
-.alert .buy { font-family: var(--font-display); font-size: 1.25rem; text-align: right; }
+.alert .buy { font-family: var(--font-display); font-size: 1.25rem; text-align: right; background: none; border: 0; border-bottom: 2px dotted var(--line); padding: 2px 2px 4px; color: var(--fg); }
 .alert .buy small { display: block; font-family: var(--font-body); font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.alert .buy.vazio { color: var(--accent); font-family: var(--font-body); font-size: 1rem; font-weight: 600; }
+.opcional { font-weight: 400; color: var(--muted); }
 .alert .btn { grid-column: 1 / -1; min-height: 44px; padding: 8px 14px; }
 .zap { width: 100%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #1f8a4c; color: #fff; text-decoration: none; }
 .zap svg { width: 22px; height: 22px; fill: currentColor; flex-shrink: 0; }
@@ -231,6 +233,11 @@ dialog h2 { margin-bottom: 4px; }
           </div>
         </div>
         <p class="hint">Quando a quantidade chegar no mínimo, o produto aparece em <strong>Avisos</strong> para comprar.</p>
+        <div class="field">
+          <label for="aCompra">Quanto comprar <span class="opcional">(opcional)</span></label>
+          <input id="aCompra" type="text" inputmode="decimal" placeholder="Ex.: 10">
+        </div>
+        <p class="hint">É o que vai na lista de compras. Se deixar em branco, dá para definir depois em Avisos.</p>
         <p class="err" id="addErr" role="alert"></p>
         <button class="btn" type="submit">Adicionar produto</button>
       </form>
@@ -275,12 +282,33 @@ dialog h2 { margin-bottom: 4px; }
       <div class="field"><label for="eUn">Unidade</label><select id="eUn" class="unidades"></select></div>
       <div class="field"><label for="eMin">Mínimo (aviso)</label><input id="eMin" type="text" inputmode="decimal"></div>
     </div>
+    <div class="field">
+      <label for="eCompra">Quanto comprar <span class="opcional">(opcional)</span></label>
+      <input id="eCompra" type="text" inputmode="decimal" placeholder="Em branco = sem quantidade">
+    </div>
     <p class="err" id="editErr" role="alert"></p>
     <div class="actions">
       <button class="btn ghost" type="button" data-fechar>Cancelar</button>
       <button class="btn" type="submit">Salvar</button>
     </div>
     <button class="btn danger" type="button" id="eRemover">Remover produto</button>
+  </form>
+</dialog>
+
+<!-- Quanto comprar -->
+<dialog id="dlgPedido">
+  <form class="form" id="pedidoForm" method="dialog">
+    <div><h2 id="pedidoTitulo"></h2><p class="sub">Quanto precisa comprar? Vai assim na lista do WhatsApp.</p></div>
+    <div class="field">
+      <label for="pedidoValor" id="pedidoLabel">Quanto comprar</label>
+      <input id="pedidoValor" type="text" inputmode="decimal">
+    </div>
+    <p class="err" id="pedidoErr" role="alert"></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+      <button class="btn" type="submit">Salvar</button>
+    </div>
+    <button class="btn ghost" type="button" id="pedidoLimpar">Deixar sem quantidade</button>
   </form>
 </dialog>
 
@@ -325,7 +353,6 @@ const fmt = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 3,
 // Aceita "1,5" e "1.5". Com vírgula, pontos são separador de milhar ("1.000,5").
 const num = (s) => { let t = String(s).trim(); if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); return t === "" ? NaN : Number(t); };
 const status = (p) => (p.quantidade <= 0 ? "out" : p.quantidade <= p.minimo ? "low" : "ok");
-const sugestao = (p) => Math.max(p.minimo * 2 - p.quantidade, 1);
 
 document.querySelectorAll("select.unidades").forEach((s) => {
   s.innerHTML = Object.entries(UNIDADES).map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
@@ -482,7 +509,9 @@ function render() {
         <div class="name">${esc(p.nome)}</div>
         <div class="meta">${st === "out" ? "Acabou" : `Restam ${fmt(p.quantidade)} ${esc(p.unidade)}`} · mín. ${fmt(p.minimo)} ${esc(p.unidade)}</div>
       </div>
-      <div class="buy"><small>Comprar</small>${fmt(sugestao(p))} ${esc(p.unidade)}</div>
+      ${p.comprar
+        ? `<button type="button" class="buy" data-a="pedido" aria-label="Comprar ${fmt(p.comprar)} ${esc(p.unidade)}. Alterar"><small>Comprar</small>${fmt(p.comprar)} ${esc(p.unidade)}</button>`
+        : `<button type="button" class="buy vazio" data-a="pedido"><small>Comprar</small>Definir</button>`}
       <button type="button" class="btn ghost" data-a="comprei">Comprei</button>
     </div>`;
   }).join("") : `<div class="empty"><strong>Tudo em ordem</strong>Nenhum produto abaixo do mínimo.</div>`;
@@ -494,7 +523,8 @@ function render() {
 // Texto da lista de compras para o WhatsApp (*negrito* é formatação do WhatsApp).
 function textoLista(itens) {
   const hoje = new Date().toLocaleDateString("pt-BR");
-  const linhas = itens.map((p) => `• ${p.nome}: ${fmt(sugestao(p))} ${p.unidade}${p.quantidade <= 0 ? " (acabou)" : ""}`);
+  const linhas = itens.map((p) =>
+    `• ${p.nome}${p.comprar ? `: ${fmt(p.comprar)} ${p.unidade}` : ""}${p.quantidade <= 0 ? " (acabou)" : ""}`);
   return `*Lista de compras* (${hoje})\n\n${linhas.join("\n")}`;
 }
 
@@ -526,20 +556,53 @@ $("lista").addEventListener("click", async (e) => {
   if (a === "editar") {
     atual = p;
     $("eNome").value = p.nome; $("eUn").value = p.unidade; $("eMin").value = fmt(p.minimo);
+    $("eCompra").value = p.comprar ? fmt(p.comprar) : "";
     $("editErr").textContent = ""; $("eRemover").dataset.confirmar = ""; $("eRemover").textContent = "Remover produto";
     abrir("dlgEdit", "eNome");
   }
 });
 
 $("avisos").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-a='comprei']"); if (!b) return;
+  const b = e.target.closest("button[data-a]"); if (!b) return;
   const p = produtos.find((x) => x.id === Number(b.closest(".alert").dataset.id)); if (!p) return;
   atual = p;
-  $("compraTitulo").textContent = p.nome;
-  $("compraSub").textContent = `Tem ${fmt(p.quantidade)} ${p.unidade} no estoque.`;
-  $("compraLabel").textContent = `Quanto comprou? (${p.unidade})`;
-  $("compraValor").value = fmt(sugestao(p)); $("compraErr").textContent = "";
-  abrir("dlgCompra", "compraValor");
+  if (b.dataset.a === "pedido") {
+    $("pedidoTitulo").textContent = p.nome;
+    $("pedidoLabel").textContent = `Quanto comprar (${p.unidade})`;
+    $("pedidoValor").value = p.comprar ? fmt(p.comprar) : ""; $("pedidoErr").textContent = "";
+    $("pedidoLimpar").hidden = !p.comprar;
+    abrir("dlgPedido", "pedidoValor");
+  }
+  if (b.dataset.a === "comprei") {
+    $("compraTitulo").textContent = p.nome;
+    $("compraSub").textContent = `Tem ${fmt(p.quantidade)} ${p.unidade} no estoque.`;
+    $("compraLabel").textContent = `Quanto comprou? (${p.unidade})`;
+    $("compraValor").value = p.comprar ? fmt(p.comprar) : ""; $("compraErr").textContent = "";
+    abrir("dlgCompra", "compraValor");
+  }
+});
+
+// Campo opcional: em branco vira null ("sem quantidade").
+function lerComprar(texto) {
+  if (!texto.trim()) return null;
+  const v = num(texto);
+  if (!(v > 0)) throw new Error("Quanto comprar precisa ser maior que 0, ou ficar em branco.");
+  return v;
+}
+
+$("pedidoForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviar(e.target, "pedidoErr", async () => {
+    const comprar = lerComprar($("pedidoValor").value);
+    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { comprar } })).produto);
+    render(); toast(comprar ? `${atual.nome}: comprar ${fmt(comprar)} ${atual.unidade}` : `${atual.nome} sem quantidade`);
+  });
+});
+$("pedidoLimpar").addEventListener("click", async () => {
+  try {
+    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { comprar: null } })).produto);
+    $("dlgPedido").close(); render(); toast(`${atual.nome} sem quantidade`);
+  } catch (err) { $("pedidoErr").textContent = err.message; }
 });
 
 function abrir(id, foco) { $(id).showModal(); const i = $(foco); i.focus(); i.select(); }
@@ -568,7 +631,8 @@ $("editForm").addEventListener("submit", (e) => {
   enviar(e.target, "editErr", async () => {
     const minimo = num($("eMin").value);
     if (!(minimo >= 0)) throw new Error("O mínimo precisa ser um número de 0 para cima.");
-    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { nome: $("eNome").value, unidade: $("eUn").value, minimo } })).produto);
+    const comprar = lerComprar($("eCompra").value);
+    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { nome: $("eNome").value, unidade: $("eUn").value, minimo, comprar } })).produto);
     render(); toast("Produto atualizado");
   });
 });
@@ -602,8 +666,9 @@ $("addForm").addEventListener("submit", async (e) => {
   try {
     if (!nome) throw new Error("Escreva o nome do produto.");
     if (!(quantidade >= 0) || !(minimo >= 0)) throw new Error("Quantidade e mínimo precisam ser números de 0 para cima.");
+    const comprar = lerComprar($("aCompra").value);
     btn.disabled = true;
-    const { produto } = await api("produtos", { method: "POST", body: { nome, unidade: $("aUn").value, quantidade, minimo } });
+    const { produto } = await api("produtos", { method: "POST", body: { nome, unidade: $("aUn").value, quantidade, minimo, comprar } });
     atualizarLocal(produto);
     $("addErr").textContent = "";
     e.target.reset(); $("aQtd").value = 0; $("aMin").value = 5;

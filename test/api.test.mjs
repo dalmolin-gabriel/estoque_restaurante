@@ -2,7 +2,7 @@
 // Rodar: npm test
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -33,6 +33,12 @@ const padaria = aparelho();  // outra empresa
 const estranho = aparelho(); // ninguém logado
 
 before(async () => {
+  // Simula o banco que já está no ar: tabela de itens criada antes da coluna "comprar" existir.
+  execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", "--persist-to", pasta, "--command",
+    `CREATE TABLE itens (id INTEGER PRIMARY KEY AUTOINCREMENT, conta_id INTEGER NOT NULL, nome TEXT NOT NULL COLLATE NOCASE,
+     unidade TEXT NOT NULL DEFAULT 'un', quantidade REAL NOT NULL DEFAULT 0 CHECK (quantidade >= 0),
+     minimo REAL NOT NULL DEFAULT 0 CHECK (minimo >= 0), atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
+     UNIQUE (conta_id, nome))`], { stdio: "ignore", env: { ...process.env, NO_PROXY: "*", CI: "1" } });
   servidor = spawn("npx", ["wrangler", "dev", "--port", String(PORTA), "--ip", "127.0.0.1", "--persist-to", pasta],
     { stdio: "ignore", detached: true, env: { ...process.env, NO_PROXY: "*", CI: "1" } });
   for (let i = 0; i < 120; i++) {
@@ -148,6 +154,26 @@ test("edita contagem, mínimo e nome", async () => {
   assert.equal(r.status, 200);
   assert.deepEqual([r.dados.produto.quantidade, r.dados.produto.minimo, r.dados.produto.nome], [5, 6, "Ovos brancos"]);
   assert.equal((await bar(`/api/produtos/${ovos.id}`, { method: "PATCH", body: { nome: "tomate" } })).status, 409);
+});
+
+test("quanto comprar: opcional, definido pelo responsável e pode ser apagado", async () => {
+  // Sem informar: fica vazio (o sistema não inventa número)
+  const milho = (await bar("/api/produtos", { method: "POST", body: { nome: "Milho", unidade: "lata", quantidade: 1, minimo: 3 } })).dados.produto;
+  assert.equal(milho.comprar, null);
+  // Informado no cadastro
+  const bacon = await bar("/api/produtos", { method: "POST", body: { nome: "Bacon", unidade: "kg", quantidade: 0, minimo: 2, comprar: 5 } });
+  assert.equal(bacon.dados.produto.comprar, 5);
+  // Definido depois
+  let r = await bar(`/api/produtos/${milho.id}`, { method: "PATCH", body: { comprar: 12 } });
+  assert.equal(r.dados.produto.comprar, 12);
+  // Apagado
+  r = await bar(`/api/produtos/${milho.id}`, { method: "PATCH", body: { comprar: null } });
+  assert.equal(r.dados.produto.comprar, null);
+  // Valores inválidos
+  for (const comprar of [0, -2, "dez"]) {
+    assert.equal((await bar(`/api/produtos/${milho.id}`, { method: "PATCH", body: { comprar } })).status, 400, String(comprar));
+  }
+  assert.ok((await bar("/api/produtos")).dados.produtos.every((p) => "comprar" in p));
 });
 
 test("lista vem em ordem alfabética", async () => {

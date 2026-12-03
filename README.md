@@ -11,7 +11,8 @@ abre a aba **Avisos** para ver o que precisa comprar.
 - **Trocar senha** dentro do sistema (desconecta os outros aparelhos).
 - **Estoque:** lista de produtos com botões **−** e **+**. Tocar no número abre a contagem exata;
   tocar no nome permite editar nome, unidade e mínimo, ou remover o produto.
-- **Avisos:** produtos que chegaram no mínimo ou acabaram, com uma sugestão de quanto comprar.
+- **Avisos:** produtos que chegaram no mínimo ou acabaram, com **quanto comprar**
+  (definido pelo responsável no cadastro ou tocando na quantidade; se ninguém definiu, vai sem número).
   No mercado, o botão **Comprei** soma a quantidade comprada direto no estoque.
   O botão **Mandar lista no WhatsApp** abre o WhatsApp com a lista de compras pronta.
 - **Instala como app** no celular (ícone na tela inicial, abre em tela cheia). No Android aparece o botão

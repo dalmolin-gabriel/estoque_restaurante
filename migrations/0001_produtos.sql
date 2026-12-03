@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS itens (
   unidade TEXT NOT NULL DEFAULT 'un',
   quantidade REAL NOT NULL DEFAULT 0 CHECK (quantidade >= 0),
   minimo REAL NOT NULL DEFAULT 0 CHECK (minimo >= 0),
+  comprar REAL CHECK (comprar > 0),
   atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (conta_id, nome)
 );
