@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f5f5b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estoque">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Controle de Estoque</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
@@ -86,6 +93,13 @@ button { cursor: pointer; }
 .alert .buy { font-family: var(--font-display); font-size: 1.25rem; text-align: right; }
 .alert .buy small { display: block; font-family: var(--font-body); font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .alert .btn { grid-column: 1 / -1; min-height: 44px; padding: 8px 14px; }
+.zap { width: 100%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #1f8a4c; color: #fff; text-decoration: none; }
+.zap svg { width: 22px; height: 22px; fill: currentColor; flex-shrink: 0; }
+.instalar { margin-top: 22px; background: var(--surface); border: 1.5px dashed var(--line); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
+.instalar img { width: 44px; height: 44px; border-radius: 10px; grid-row: span 2; }
+.instalar strong { font-size: 1rem; }
+.instalar p { margin: 0; color: var(--muted); font-size: .88rem; }
+.instalar .btn { grid-column: 1 / -1; min-height: 44px; padding: 8px 14px; }
 .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
 .empty strong { display: block; color: var(--ok); font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 4px; }
 
@@ -180,9 +194,19 @@ dialog h2 { margin-bottom: 4px; }
       </div>
       <div class="list" id="lista"></div>
       <p class="hint" style="margin-top:14px">Toque no número para digitar a contagem exata. Toque no nome para editar.</p>
+      <div class="instalar" id="instalar" hidden>
+        <img src="/icons/icon-192.png" alt="">
+        <strong>Instale no celular</strong>
+        <p id="instalarTexto">Abra como um app, direto da tela inicial.</p>
+        <button type="button" class="btn ghost" id="instalarBtn" hidden>Instalar app</button>
+      </div>
     </div>
 
     <div id="v-avisos" hidden>
+      <a class="btn zap" id="zap" href="#" target="_blank" rel="noopener" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.3z"/></svg>
+        Mandar lista no WhatsApp
+      </a>
       <div class="alert-list" id="avisos"></div>
     </div>
 
@@ -462,6 +486,16 @@ function render() {
       <button type="button" class="btn ghost" data-a="comprei">Comprei</button>
     </div>`;
   }).join("") : `<div class="empty"><strong>Tudo em ordem</strong>Nenhum produto abaixo do mínimo.</div>`;
+
+  $("zap").hidden = !ord.length;
+  if (ord.length) $("zap").href = "https://wa.me/?text=" + encodeURIComponent(textoLista(ord));
+}
+
+// Texto da lista de compras para o WhatsApp (*negrito* é formatação do WhatsApp).
+function textoLista(itens) {
+  const hoje = new Date().toLocaleDateString("pt-BR");
+  const linhas = itens.map((p) => `• ${p.nome}: ${fmt(sugestao(p))} ${p.unidade}${p.quantidade <= 0 ? " (acabou)" : ""}`);
+  return `*Lista de compras* (${hoje})\n\n${linhas.join("\n")}`;
 }
 
 $("busca").addEventListener("input", render);
@@ -578,6 +612,28 @@ $("addForm").addEventListener("submit", async (e) => {
   } catch (err) { $("addErr").textContent = err.message; }
   finally { btn.disabled = false; }
 });
+
+/* ---------- Instalar como app ---------- */
+// Android/Chrome avisa que dá para instalar; no iPhone só dá pelo menu Compartilhar.
+const jaInstalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ehIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+let pedidoInstalar = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); pedidoInstalar = e;
+  $("instalar").hidden = false; $("instalarBtn").hidden = false;
+});
+if (!jaInstalado && ehIphone) {
+  $("instalar").hidden = false;
+  $("instalarTexto").textContent = "No Safari, toque em Compartilhar e depois em \"Adicionar à Tela de Início\".";
+}
+$("instalarBtn").addEventListener("click", async () => {
+  if (!pedidoInstalar) return;
+  pedidoInstalar.prompt();
+  const { outcome } = await pedidoInstalar.userChoice;
+  pedidoInstalar = null;
+  if (outcome === "accepted") $("instalar").hidden = true;
+});
+window.addEventListener("appinstalled", () => { $("instalar").hidden = true; toast("App instalado"); });
 
 /* ---------- Avisos rápidos ---------- */
 let tt;

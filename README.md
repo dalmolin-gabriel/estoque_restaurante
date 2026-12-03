@@ -13,6 +13,9 @@ abre a aba **Avisos** para ver o que precisa comprar.
   tocar no nome permite editar nome, unidade e mínimo, ou remover o produto.
 - **Avisos:** produtos que chegaram no mínimo ou acabaram, com uma sugestão de quanto comprar.
   No mercado, o botão **Comprei** soma a quantidade comprada direto no estoque.
+  O botão **Mandar lista no WhatsApp** abre o WhatsApp com a lista de compras pronta.
+- **Instala como app** no celular (ícone na tela inicial, abre em tela cheia). No Android aparece o botão
+  "Instalar app"; no iPhone, Safari → Compartilhar → "Adicionar à Tela de Início".
 - **Adicionar:** nome, unidade (un, dz, kg, g, L, ml, pct, cx, lata, fardo), quantidade atual e mínimo.
 - Todos veem o mesmo estoque. A lista se atualiza sozinha a cada 30 segundos e quando o app volta para a tela.
 
