@@ -97,6 +97,14 @@ button { cursor: pointer; }
 .alert .btn { grid-column: 1 / -1; min-height: 44px; padding: 8px 14px; }
 .zap { width: 100%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #1f8a4c; color: #fff; text-decoration: none; }
 .zap svg { width: 22px; height: 22px; fill: currentColor; flex-shrink: 0; }
+#dlgLista .zap { margin-bottom: 0; }
+.conf-lista { display: flex; flex-direction: column; border-top: 1px solid var(--line); max-height: 52vh; overflow-y: auto; }
+.conf-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.conf-row .name { font-weight: 600; overflow-wrap: anywhere; }
+.conf-row .meta { color: var(--muted); font-size: .85rem; }
+.conf-row label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .9rem; }
+.conf-row .un { min-width: 2.8em; }
+.conf-row input { width: 5.5em; background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; min-height: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 .instalar { margin-top: 22px; background: var(--surface); border: 1.5px dashed var(--line); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
 .instalar img { width: 44px; height: 44px; border-radius: 10px; grid-row: span 2; }
 .instalar strong { font-size: 1rem; }
@@ -205,10 +213,10 @@ dialog h2 { margin-bottom: 4px; }
     </div>
 
     <div id="v-avisos" hidden>
-      <a class="btn zap" id="zap" href="#" target="_blank" rel="noopener" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.3z"/></svg>
+      <button type="button" class="btn zap" id="zap" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-zap"/></svg>
         Mandar lista no WhatsApp
-      </a>
+      </button>
       <div class="alert-list" id="avisos"></div>
     </div>
 
@@ -293,6 +301,24 @@ dialog h2 { margin-bottom: 4px; }
     </div>
     <button class="btn danger" type="button" id="eRemover">Remover produto</button>
   </form>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icone-zap" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.3z"/></symbol>
+</svg>
+
+<!-- Conferir lista antes do WhatsApp -->
+<dialog id="dlgLista">
+  <div class="form">
+    <div><h2>Conferir lista</h2><p class="sub">Confira quanto comprar de cada produto. Em branco, vai só o nome.</p></div>
+    <div class="conf-lista" id="confLista"></div>
+    <p class="err" id="listaErr" role="alert"></p>
+    <a class="btn zap" id="zapEnviar" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-zap"/></svg>
+      Confirmar e abrir WhatsApp
+    </a>
+    <button class="btn ghost" type="button" data-fechar>Voltar</button>
+  </div>
 </dialog>
 
 <!-- Quanto comprar -->
@@ -517,16 +543,73 @@ function render() {
   }).join("") : `<div class="empty"><strong>Tudo em ordem</strong>Nenhum produto abaixo do mínimo.</div>`;
 
   $("zap").hidden = !ord.length;
-  if (ord.length) $("zap").href = "https://wa.me/?text=" + encodeURIComponent(textoLista(ord));
+  listaAvisos = ord;
 }
+let listaAvisos = [];
 
 // Texto da lista de compras para o WhatsApp (*negrito* é formatação do WhatsApp).
-function textoLista(itens) {
+// qtd: quanto comprar de cada item (null = vai só o nome).
+function textoLista(itens, qtd) {
   const hoje = new Date().toLocaleDateString("pt-BR");
   const linhas = itens.map((p) =>
-    `• ${p.nome}${p.comprar ? `: ${fmt(p.comprar)} ${p.unidade}` : ""}${p.quantidade <= 0 ? " (acabou)" : ""}`);
+    `• ${p.nome}${qtd(p) ? `: ${fmt(qtd(p))} ${p.unidade}` : ""}${p.quantidade <= 0 ? " (acabou)" : ""}`);
   return `*Lista de compras* (${hoje})\n\n${linhas.join("\n")}`;
 }
+
+/* ---------- Conferir lista e mandar no WhatsApp ---------- */
+$("zap").addEventListener("click", () => {
+  $("confLista").innerHTML = listaAvisos.map((p) => `<div class="conf-row" data-id="${p.id}">
+      <div style="min-width:0">
+        <div class="name">${esc(p.nome)}</div>
+        <div class="meta">${p.quantidade <= 0 ? "Acabou" : `Restam ${fmt(p.quantidade)} ${esc(p.unidade)}`}</div>
+      </div>
+      <label>
+        <input type="text" inputmode="decimal" value="${p.comprar ? fmt(p.comprar) : ""}" placeholder="—" aria-label="Quanto comprar de ${esc(p.nome)}">
+        <span class="un">${esc(p.unidade)}</span>
+      </label>
+    </div>`).join("");
+  $("listaErr").textContent = "";
+  atualizarLinkZap();
+  $("dlgLista").showModal();
+  $("confLista").querySelector("input")?.focus();
+});
+
+// Lê o que foi digitado em cada linha: número, null (em branco) ou undefined (inválido).
+function lerConferencia() {
+  const valores = new Map();
+  for (const row of $("confLista").querySelectorAll(".conf-row")) {
+    const t = row.querySelector("input").value;
+    const v = t.trim() ? num(t) : null;
+    valores.set(Number(row.dataset.id), v === null || v > 0 ? v : undefined);
+  }
+  return valores;
+}
+
+function atualizarLinkZap() {
+  const valores = lerConferencia();
+  $("zapEnviar").href = "https://wa.me/?text=" + encodeURIComponent(textoLista(listaAvisos, (p) => valores.get(p.id) || null));
+}
+$("confLista").addEventListener("input", atualizarLinkZap);
+
+$("zapEnviar").addEventListener("click", (e) => {
+  const valores = lerConferencia();
+  const invalido = listaAvisos.find((p) => valores.get(p.id) === undefined);
+  if (invalido) {
+    e.preventDefault();
+    $("listaErr").textContent = `Quantidade de ${invalido.nome} precisa ser maior que 0, ou ficar em branco.`;
+    return;
+  }
+  // O link abre o WhatsApp; em paralelo, guarda as quantidades que mudaram para a próxima vez.
+  for (const p of listaAvisos) {
+    const v = valores.get(p.id);
+    if (v !== (p.comprar ?? null)) {
+      p.comprar = v;
+      api(`produtos/${p.id}`, { method: "PATCH", body: { comprar: v } }).then((r) => { atualizarLocal(r.produto); render(); }).catch(() => {});
+    }
+  }
+  $("dlgLista").close();
+  render();
+});
 
 $("busca").addEventListener("input", render);
 

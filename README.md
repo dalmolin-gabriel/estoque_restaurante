@@ -14,7 +14,8 @@ abre a aba **Avisos** para ver o que precisa comprar.
 - **Avisos:** produtos que chegaram no mínimo ou acabaram, com **quanto comprar**
   (definido pelo responsável no cadastro ou tocando na quantidade; se ninguém definiu, vai sem número).
   No mercado, o botão **Comprei** soma a quantidade comprada direto no estoque.
-  O botão **Mandar lista no WhatsApp** abre o WhatsApp com a lista de compras pronta.
+  O botão **Mandar lista no WhatsApp** abre a tela "Conferir lista" para ajustar quanto comprar de cada
+  produto; ao confirmar, abre o WhatsApp com a lista pronta (e guarda as quantidades para a próxima vez).
 - **Instala como app** no celular (ícone na tela inicial, abre em tela cheia). No Android aparece o botão
   "Instalar app"; no iPhone, Safari → Compartilhar → "Adicionar à Tela de Início".
 - **Adicionar:** nome, unidade (un, dz, kg, g, L, ml, pct, cx, lata, fardo), quantidade atual e mínimo.
