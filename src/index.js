@@ -96,6 +96,9 @@ function prepararBanco(env) {
     ].map((sql) => env.DB.prepare(sql))
   )
     .then(() => adicionarColuna(env, "itens", "comprar", "REAL CHECK (comprar > 0)"))
+    .then(() => adicionarColuna(env, "itens", "preco_centavos", "INTEGER CHECK (preco_centavos >= 0)"))
+    .then(() => adicionarColuna(env, "itens", "codigo", "TEXT"))
+    .then(() => env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS itens_codigo ON itens (conta_id, codigo)").run())
     .catch((e) => { bancoPronto = null; throw e; });
   return bancoPronto;
 }
@@ -223,7 +226,8 @@ async function iguais(a, b) {
 /* ---------- Itens do estoque (sempre da conta logada) ---------- */
 
 // comprar: quanto o responsável quer comprar quando o item chega no mínimo (opcional).
-const COLUNAS = "id, nome, unidade, quantidade, minimo, comprar, atualizado_em";
+// preco_centavos: preço de venda em centavos (opcional). codigo: código de barras (opcional).
+const COLUNAS = "id, nome, unidade, quantidade, minimo, comprar, preco_centavos, codigo, atualizado_em";
 
 async function listar(env, conta) {
   const { results } = await env.DB.prepare(`SELECT ${COLUNAS} FROM itens WHERE conta_id = ? ORDER BY nome COLLATE NOCASE`)
@@ -238,10 +242,14 @@ async function criar(request, env, conta) {
   const quantidade = validarNumero(b.quantidade ?? 0, "Quantidade");
   const minimo = validarNumero(b.minimo ?? 0, "Mínimo");
   const comprar = validarComprar(b.comprar ?? null);
+  const preco = validarPreco(b.preco_centavos ?? null);
+  const codigo = validarCodigo(b.codigo ?? null);
+  if (codigo) await codigoLivre(env, conta, codigo, null);
   try {
     const p = await env.DB.prepare(
-      `INSERT INTO itens (conta_id, nome, unidade, quantidade, minimo, comprar) VALUES (?, ?, ?, ?, ?, ?) RETURNING ${COLUNAS}`
-    ).bind(conta.id, nome, unidade, quantidade, minimo, comprar).first();
+      `INSERT INTO itens (conta_id, nome, unidade, quantidade, minimo, comprar, preco_centavos, codigo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${COLUNAS}`
+    ).bind(conta.id, nome, unidade, quantidade, minimo, comprar, preco, codigo).first();
     return json({ produto: p }, 201);
   } catch (e) {
     if (String(e.message).includes("UNIQUE")) throw new ErroUsuario(`${nome} já está cadastrado.`, 409);
@@ -257,6 +265,12 @@ async function editar(request, env, conta, id) {
   if (b.quantidade !== undefined) { campos.push("quantidade = ?"); valores.push(validarNumero(b.quantidade, "Quantidade")); }
   if (b.minimo !== undefined) { campos.push("minimo = ?"); valores.push(validarNumero(b.minimo, "Mínimo")); }
   if (b.comprar !== undefined) { campos.push("comprar = ?"); valores.push(validarComprar(b.comprar)); }
+  if (b.preco_centavos !== undefined) { campos.push("preco_centavos = ?"); valores.push(validarPreco(b.preco_centavos)); }
+  if (b.codigo !== undefined) {
+    const codigo = validarCodigo(b.codigo);
+    if (codigo) await codigoLivre(env, conta, codigo, id);
+    campos.push("codigo = ?"); valores.push(codigo);
+  }
   if (!campos.length) throw new ErroUsuario("Nada para alterar.");
   try {
     const p = await env.DB.prepare(
@@ -284,6 +298,12 @@ async function ajustar(request, env, conta, id) {
   ).bind(delta, id, conta.id).first();
   if (!p) throw new ErroUsuario("Produto não encontrado.", 404);
   return json({ produto: p });
+}
+
+// Um código de barras só pode estar em um produto da conta.
+async function codigoLivre(env, conta, codigo, idAtual) {
+  const dono = await env.DB.prepare("SELECT id, nome FROM itens WHERE conta_id = ? AND codigo = ?").bind(conta.id, codigo).first();
+  if (dono && dono.id !== idAtual) throw new ErroUsuario(`Esse código de barras já está em ${dono.nome}.`, 409);
 }
 
 async function remover(env, conta, id) {
@@ -335,6 +355,23 @@ function validarComprar(v) {
     throw new ErroUsuario("Quanto comprar precisa ser um número maior que 0, ou ficar em branco.");
   }
   return Math.round(v * 1000) / 1000;
+}
+
+// Preço em centavos inteiros (R$ 3,50 = 350). Vazio (null) = sem preço.
+function validarPreco(v) {
+  if (v === null) return null;
+  if (!Number.isInteger(v) || v < 0 || v > 100000000) throw new ErroUsuario("Preço inválido.");
+  return v;
+}
+
+// Código de barras: sem espaços no meio. Vazio vira null.
+function validarCodigo(v) {
+  if (v === null) return null;
+  if (typeof v !== "string") throw new ErroUsuario("Código de barras inválido.");
+  const c = v.trim();
+  if (!c) return null;
+  if (c.length > 64 || !/^[\x21-\x7e]+$/.test(c)) throw new ErroUsuario("Código de barras inválido.");
+  return c;
 }
 
 async function corpo(request) {
