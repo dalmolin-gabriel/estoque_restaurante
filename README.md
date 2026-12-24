@@ -9,11 +9,13 @@ abre a aba **Avisos** para ver o que precisa comprar.
 - **Contas com e-mail e senha.** Cada estabelecimento cria a sua e tem o próprio estoque; uma conta
   nunca vê o estoque de outra. A equipe entra com o mesmo e-mail e senha.
 - **Trocar senha** dentro do sistema (desconecta os outros aparelhos).
-- **Estoque:** lista de produtos com botões **−** e **+**. Tocar no número abre a contagem exata;
-  tocar no nome permite editar nome, unidade e mínimo, ou remover o produto.
+- **Estoque:** só para ver. A quantidade **não muda à mão**: só por **Vender**, **Comprar** ou **Registrar perda**,
+  e tudo fica registrado. Tocar no nome permite editar nome, unidade, mínimo, preço e código, ou remover o produto.
+- **Registrar perda** (botão no Estoque): o que saiu sem ser vendido. Bipa o produto, a quantidade e o motivo
+  (**Venceu, Quebrou, Sumiu, Consumo**). Sai do estoque, aparece na aba Vendas no dia e pode ser cancelada.
 - **Avisos:** produtos que chegaram no mínimo ou acabaram, com **quanto comprar**
   (definido pelo responsável no cadastro ou tocando na quantidade; se ninguém definiu, vai sem número).
-  No mercado, o botão **Comprei** soma a quantidade comprada direto no estoque.
+  No mercado, o botão **Comprei** abre o **Comprar** com o produto na lista, para registrar a compra.
   O botão **Mandar lista no WhatsApp** abre a tela "Conferir lista" para ajustar quanto comprar de cada
   produto; ao confirmar, abre o WhatsApp com a lista pronta (e guarda as quantidades para a próxima vez).
 - **Instala como app** no celular (ícone na tela inicial, abre em tela cheia). No Android aparece o botão
@@ -40,8 +42,7 @@ abre a aba **Avisos** para ver o que precisa comprar.
   criadas pelo próprio sistema; o mesmo esquema está em `migrations/0001_produtos.sql`.
 - Senhas guardadas só como hash (PBKDF2). A sessão é um código aleatório num cookie `HttpOnly`;
   no banco fica só o hash dele. Sair apaga a sessão.
-- O **+/−** envia "soma 1"/"tira 1" e o banco faz a conta, então duas pessoas mexendo ao mesmo tempo
-  não apagam a alteração uma da outra.
+- A API recusa mudar a quantidade direto: o estoque só muda por venda, compra ou perda, cada uma registrada.
 - A sessão dura 30 dias.
 - Venda e entrada são gravadas num lote só do banco (tudo ou nada). O estoque não aceita valor negativo,
   então duas vendas ao mesmo tempo nunca passam do que tem.

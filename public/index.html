@@ -80,7 +80,8 @@ button { cursor: pointer; }
 .pill.crit { background: var(--crit-bg); color: var(--crit); }
 .qty { display: flex; align-items: center; gap: 6px; }
 .qty button.step { width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-size: 1.4rem; font-weight: 600; line-height: 1; }
-.qty .n { font-family: var(--font-display); font-size: 1.6rem; min-width: 2.8ch; text-align: center; font-variant-numeric: tabular-nums; background: none; border: 0; border-bottom: 2px dotted var(--line); padding: 0 2px; }
+.qty .n { font-family: var(--font-display); font-size: 1.6rem; min-width: 2.8ch; text-align: right; font-variant-numeric: tabular-nums; background: none; border: 0; padding: 0 2px; }
+.linha .qty .n { border-bottom: 2px dotted var(--line); }
 .item.low .qty .n { color: var(--warn); }
 .item.out .qty .n { color: var(--crit); }
 
@@ -254,12 +255,17 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
     <p class="offline" id="offline" hidden>Sem conexão. As alterações não estão sendo salvas.</p>
 
     <div id="v-estoque">
+      <button type="button" class="btn ghost largo" id="irPerda">
+        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></span>
+        Registrar perda
+      </button>
       <div class="field search">
         <label for="busca" class="hint">Buscar produto</label>
         <input id="busca" type="search" placeholder="Ex.: ovos">
       </div>
       <div class="list" id="lista"></div>
-      <p class="hint" style="margin-top:14px">Toque no número para digitar a contagem exata. Toque no nome para editar.</p>
+      <p class="hint" style="margin-top:14px">A quantidade só muda por <strong>Vender</strong>, <strong>Comprar</strong> ou
+        <strong>Registrar perda</strong>, e tudo fica registrado. Toque no nome para editar preço, mínimo e código.</p>
       <div class="instalar" id="instalar" hidden>
         <img src="/icons/icon-192.png" alt="">
         <strong>Instale no celular</strong>
@@ -297,6 +303,8 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
       </div>
       <div class="resumo" id="vdResumo"></div>
       <div id="vdLista"></div>
+      <h3 id="vdPerdasTitulo" hidden>Perdas</h3>
+      <div id="vdPerdas"></div>
     </div>
 
     <div id="v-receber" hidden>
@@ -317,6 +325,29 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
       </div>
       <h3>Últimas compras</h3>
       <div id="rEntradas"></div>
+    </div>
+
+    <div id="v-perda" hidden>
+      <button type="button" class="link voltar" id="pVoltar">‹ Voltar ao estoque</button>
+      <label for="pBip" class="hint">Bipe ou busque o que saiu sem ser vendido</label>
+      <div class="bip">
+        <input id="pBip" autocomplete="off" enterkeyhint="done" placeholder="Bipe ou busque...">
+        <button type="button" class="cam" id="pCam" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
+      </div>
+      <div class="resultados" id="pRes" hidden></div>
+      <div class="carrinho" id="pLinhas"></div>
+      <div class="fechar">
+        <span class="hint">Motivo</span>
+        <div class="pags" id="pMotivos" role="group" aria-label="Motivo da perda">
+          <button type="button" data-motivo="venceu" aria-pressed="false">Venceu</button>
+          <button type="button" data-motivo="quebrou" aria-pressed="false">Quebrou</button>
+          <button type="button" data-motivo="sumiu" aria-pressed="false">Sumiu</button>
+          <button type="button" data-motivo="consumo" aria-pressed="false">Consumo</button>
+        </div>
+        <p class="err" id="pErr" role="alert"></p>
+        <button type="button" class="btn danger" id="pConfirmar">Registrar perda</button>
+      </div>
+      <p class="hint" style="margin-top:14px">"Consumo" é o que a casa usou ou a equipe consumiu. As perdas aparecem na aba <strong>Vendas</strong>, no dia em que foram registradas.</p>
     </div>
 
     <div id="v-avisos" hidden>
@@ -392,21 +423,6 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
   </button>
 </nav>
 
-<!-- Contagem exata -->
-<dialog id="dlgQtd">
-  <form class="form" id="qtdForm" method="dialog">
-    <div><h2 id="qtdTitulo"></h2><p class="sub">Quanto tem agora?</p></div>
-    <div class="field">
-      <label for="qtdValor" id="qtdLabel">Quantidade</label>
-      <input id="qtdValor" type="text" inputmode="decimal">
-    </div>
-    <p class="err" id="qtdErr" role="alert"></p>
-    <div class="actions">
-      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
-      <button class="btn" type="submit">Salvar</button>
-    </div>
-  </form>
-</dialog>
 
 <!-- Editar produto -->
 <dialog id="dlgEdit">
@@ -478,21 +494,6 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
   </form>
 </dialog>
 
-<!-- Comprei -->
-<dialog id="dlgCompra">
-  <form class="form" id="compraForm" method="dialog">
-    <div><h2 id="compraTitulo"></h2><p class="sub" id="compraSub"></p></div>
-    <div class="field">
-      <label for="compraValor" id="compraLabel">Quanto comprou?</label>
-      <input id="compraValor" type="text" inputmode="decimal">
-    </div>
-    <p class="err" id="compraErr" role="alert"></p>
-    <div class="actions">
-      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
-      <button class="btn" type="submit">Somar ao estoque</button>
-    </div>
-  </form>
-</dialog>
 
 <!-- Produto sem preço (na hora de vender) -->
 <dialog id="dlgPreco">
@@ -526,7 +527,7 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
 <dialog id="dlgFalta">
   <div class="form">
     <div><h2>Falta no estoque</h2><p class="sub" id="faltaTexto"></p></div>
-    <button class="btn" type="button" id="faltaCorrigir">Corrigir estoque</button>
+    <button class="btn" type="button" id="faltaCorrigir">Registrar compra</button>
     <button class="btn ghost" type="button" id="faltaReduzir"></button>
     <button class="btn ghost" type="button" data-fechar>Voltar</button>
   </div>
@@ -686,7 +687,8 @@ $("senhaForm").addEventListener("submit", (e) => {
 });
 
 /* ---------- Abas ---------- */
-const TITULOS = { estoque: "Estoque", vender: "Vender", vendas: "Vendas", avisos: "Avisos", add: "Produto novo", receber: "Comprar" };
+const CAMPO_BIP = { vender: "vBip", receber: "rBip", perda: "pBip" };
+const TITULOS = { estoque: "Estoque", vender: "Vender", vendas: "Vendas", avisos: "Avisos", add: "Produto novo", receber: "Comprar", perda: "Registrar perda" };
 function mostrar(v) {
   aba = v;
   for (const k of Object.keys(TITULOS)) $("v-" + k).hidden = k !== v;
@@ -697,7 +699,7 @@ function mostrar(v) {
   if (v === "vendas") carregarVendas();
   if (v === "receber") carregarEntradas();
   // No computador o campo do leitor já fica pronto; no celular, o teclado só abre se tocar nele.
-  if ((v === "vender" || v === "receber") && matchMedia("(pointer: fine)").matches) $(v === "vender" ? "vBip" : "rBip").focus();
+  if (CAMPO_BIP[v] && matchMedia("(pointer: fine)").matches) $(CAMPO_BIP[v]).focus();
 }
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => mostrar(b.dataset.v)));
 
@@ -713,8 +715,9 @@ function render() {
     aba === "vender" ? "Bipe os produtos, escolha o pagamento e finalize." :
     aba === "vendas" ? "Quanto vendeu e como foi pago." :
     aba === "receber" ? "Compras para o seu estabelecimento. Entram no estoque." :
+    aba === "perda" ? "O que saiu sem ser vendido. Sai do estoque e fica registrado." :
     "Cadastre o produto e quanto você comprou.";
-  venda.render(); recebimento.render();
+  venda.render(); recebimento.render(); perda.render();
 
   const q = $("busca").value.trim().toLowerCase();
   const lista = produtos.filter((p) => p.nome.toLowerCase().includes(q));
@@ -726,11 +729,8 @@ function render() {
         <div class="name">${esc(p.nome)}</div>
         <div class="meta">mín. ${fmt(p.minimo)} ${esc(p.unidade)}${p.preco_centavos !== null ? ` · ${reais(p.preco_centavos)}` : ""} ${pill}</div>
       </button>
-      <div class="qty">
-        <button type="button" class="step" data-a="menos" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
-        <button type="button" class="n" data-a="contar" aria-label="${fmt(p.quantidade)} ${esc(p.unidade)}. Digitar contagem">${fmt(p.quantidade)}</button>
-        <button type="button" class="step" data-a="mais" aria-label="Somar 1 em ${esc(p.nome)}">+</button>
-      </div>
+      <div class="qty"><span class="n" aria-label="${fmt(p.quantidade)} ${esc(p.unidade)} no estoque">${fmt(p.quantidade)}</span>
+        <span class="hint">${esc(p.unidade)}</span></div>
     </div>`;
   }).join("") : `<p class="empty">${produtos.length ? "Nenhum produto encontrado." : "Nenhum produto ainda. Cadastre o primeiro na aba <strong>Comprar</strong>, em <strong>Produto novo</strong>."}</p>`;
 
@@ -827,22 +827,6 @@ $("lista").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-a]"); if (!b) return;
   const p = produtos.find((x) => x.id === Number(b.closest(".item").dataset.id)); if (!p) return;
   const a = b.dataset.a;
-  if (a === "mais" || a === "menos") {
-    if (a === "menos" && p.quantidade <= 0) return;
-    const delta = a === "mais" ? 1 : -1;
-    const antes = p.quantidade;
-    p.quantidade = Math.max(0, antes + delta); render(); // mostra na hora
-    try { atualizarLocal((await api(`produtos/${p.id}/ajuste`, { method: "POST", body: { delta } })).produto); }
-    catch (err) { p.quantidade = antes; toast(err.message); }
-    render();
-  }
-  if (a === "contar") {
-    atual = p;
-    $("qtdTitulo").textContent = p.nome;
-    $("qtdLabel").textContent = `Quantidade (${p.unidade})`;
-    $("qtdValor").value = fmt(p.quantidade); $("qtdErr").textContent = "";
-    abrir("dlgQtd", "qtdValor");
-  }
   if (a === "editar") {
     atual = p;
     $("eNome").value = p.nome; $("eUn").value = p.unidade; $("eMin").value = fmt(p.minimo);
@@ -864,13 +848,7 @@ $("avisos").addEventListener("click", (e) => {
     $("pedidoLimpar").hidden = !p.comprar;
     abrir("dlgPedido", "pedidoValor");
   }
-  if (b.dataset.a === "comprei") {
-    $("compraTitulo").textContent = p.nome;
-    $("compraSub").textContent = `Tem ${fmt(p.quantidade)} ${p.unidade} no estoque.`;
-    $("compraLabel").textContent = `Quanto comprou? (${p.unidade})`;
-    $("compraValor").value = p.comprar ? fmt(p.comprar) : ""; $("compraErr").textContent = "";
-    abrir("dlgCompra", "compraValor");
-  }
+  if (b.dataset.a === "comprei") irComprar(p, p.comprar || 1);
 });
 
 // Campo opcional: em branco vira null ("sem quantidade").
@@ -907,15 +885,6 @@ async function enviar(form, errId, acao) {
   finally { btn.disabled = false; }
 }
 
-$("qtdForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  enviar(e.target, "qtdErr", async () => {
-    const v = num($("qtdValor").value);
-    if (!(v >= 0)) throw new Error("Digite um número de 0 para cima.");
-    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { quantidade: v } })).produto);
-    render(); toast(`${atual.nome}: ${fmt(v)} ${atual.unidade}`);
-  });
-});
 
 $("editForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -940,15 +909,6 @@ $("eRemover").addEventListener("click", async (e) => {
   } catch (err) { $("editErr").textContent = err.message; }
 });
 
-$("compraForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  enviar(e.target, "compraErr", async () => {
-    const v = num($("compraValor").value);
-    if (!(v > 0)) throw new Error("Digite quanto comprou (maior que 0).");
-    atualizarLocal((await api(`produtos/${atual.id}/ajuste`, { method: "POST", body: { delta: v } })).produto);
-    render(); toast(`Somado: ${fmt(v)} ${atual.unidade} de ${atual.nome}`);
-  });
-});
 
 /* ---------- Adicionar ---------- */
 $("addForm").addEventListener("submit", async (e) => {
@@ -999,11 +959,12 @@ function criarLista(pre, modo) {
   const lista = { linhas: new Map(), modo };
   const bip = $(pre + "Bip"), res = $(pre + "Res"), box = $(pre + "Linhas");
   const vendendo = modo === "venda";
+  const tirando = modo !== "entrada"; // venda e perda não podem passar do estoque
 
   lista.itens = () => [...lista.linhas].map(([id, q]) => ({ p: produtos.find((x) => x.id === id), q })).filter((x) => x.p);
   lista.total = () => lista.itens().reduce((t, { p, q }) => t + (q > 0 ? Math.round(q * (p.preco_centavos ?? 0)) : 0), 0);
   lista.invalida = () => lista.itens().some(({ q }) => !(q > 0));
-  lista.faltas = () => (vendendo ? lista.itens().filter(({ p, q }) => q > p.quantidade) : []);
+  lista.faltas = () => (tirando ? lista.itens().filter(({ p, q }) => q > p.quantidade) : []);
   lista.limpar = () => { lista.linhas.clear(); lista.render(); };
 
   lista.add = (p, q = 1) => {
@@ -1020,7 +981,7 @@ function criarLista(pre, modo) {
     if (document.activeElement?.matches("input") && box.contains(document.activeElement)) { lista.totais(); return; }
     const itens = lista.itens();
     box.innerHTML = itens.length ? itens.map(({ p, q }) => {
-      const falta = vendendo && q > p.quantidade;
+      const falta = tirando && q > p.quantidade;
       return `<div class="linha" data-id="${p.id}">
         <div style="min-width:0">
           <div class="name">${esc(p.nome)}</div>
@@ -1097,14 +1058,15 @@ function criarLista(pre, modo) {
 
 const venda = criarLista("v", "venda");
 const recebimento = criarLista("r", "entrada");
+const perda = criarLista("p", "perda");
 
 // Com um leitor ligado no computador ou no celular, o bipe vai para o campo certo
 // mesmo que ninguém tenha tocado nele antes.
 document.addEventListener("keydown", (e) => {
-  if (aba !== "vender" && aba !== "receber") return;
+  if (!CAMPO_BIP[aba]) return;
   if (document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
   if (e.target.closest("input, select, textarea")) return;
-  $(aba === "vender" ? "vBip" : "rBip").focus();
+  $(CAMPO_BIP[aba]).focus();
 });
 
 /* ---------- Vender ---------- */
@@ -1146,26 +1108,32 @@ $("vFinalizar").addEventListener("click", async () => {
 });
 
 // Venda maior que o estoque: corrigir a contagem ou vender só o que tem.
-let faltaAtual = null;
-function mostrarFalta(p, q) {
-  faltaAtual = p;
-  $("faltaTexto").textContent = `${p.nome}: só tem ${fmt(p.quantidade)} ${p.unidade} no estoque (a venda pede ${fmt(q)}).`;
-  $("faltaReduzir").textContent = p.quantidade > 0 ? `Vender só ${fmt(p.quantidade)}` : "Tirar da venda";
+let faltaAtual = null, faltaLista = null;
+function mostrarFalta(p, q, lista = venda) {
+  faltaAtual = p; faltaLista = lista;
+  const vendendo = lista === venda;
+  $("faltaTexto").textContent = `${p.nome}: só tem ${fmt(p.quantidade)} ${p.unidade} no estoque (${vendendo ? "a venda pede" : "a perda é de"} ${fmt(q)}).`;
+  $("faltaReduzir").textContent = p.quantidade > 0 ? `${vendendo ? "Vender" : "Registrar"} só ${fmt(p.quantidade)}` : "Tirar da lista";
+  $("faltaCorrigir").hidden = !vendendo; // estoque só sobe com compra registrada
   $("dlgFalta").showModal();
 }
 $("faltaReduzir").addEventListener("click", () => {
-  if (faltaAtual.quantidade > 0) venda.linhas.set(faltaAtual.id, faltaAtual.quantidade); else venda.linhas.delete(faltaAtual.id);
-  $("dlgFalta").close(); venda.render();
+  if (faltaAtual.quantidade > 0) faltaLista.linhas.set(faltaAtual.id, faltaAtual.quantidade); else faltaLista.linhas.delete(faltaAtual.id);
+  $("dlgFalta").close(); faltaLista.render();
 });
 $("faltaCorrigir").addEventListener("click", () => {
-  const p = faltaAtual;
+  const p = faltaAtual, falta = (faltaLista.linhas.get(p.id) ?? 0) - p.quantidade;
   $("dlgFalta").close();
-  atual = p;
-  $("qtdTitulo").textContent = p.nome;
-  $("qtdLabel").textContent = `Quantidade (${p.unidade})`;
-  $("qtdValor").value = fmt(p.quantidade); $("qtdErr").textContent = "";
-  abrir("dlgQtd", "qtdValor");
+  irComprar(p, Math.max(1, Math.ceil(falta)));
+  toast("Registre a compra. Depois volte em Vender: a venda continua lá.");
 });
+
+// Abre o Comprar com o produto na lista (usado pelo "Comprei" dos Avisos e pela falta na venda).
+function irComprar(p, q) {
+  mostrar("receber");
+  recebimento.linhas.delete(p.id);
+  recebimento.add(p, q);
+}
 
 // Produto sem preço: pede o preço na hora e segue com a venda.
 let depoisDoPreco = null;
@@ -1213,6 +1181,46 @@ $("codRes").addEventListener("click", async (e) => {
 $("codCriar").addEventListener("click", () => {
   $("dlgCodigo").close();
   novoProduto(codigoNovo);
+});
+
+/* ---------- Registrar perda ---------- */
+const MOTIVOS = { venceu: "Venceu", quebrou: "Quebrou", sumiu: "Sumiu", consumo: "Consumo" };
+let motivo = null;
+$("irPerda").addEventListener("click", () => mostrar("perda"));
+$("pVoltar").addEventListener("click", () => mostrar("estoque"));
+$("pMotivos").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-motivo]"); if (!b) return;
+  motivo = b.dataset.motivo;
+  $("pMotivos").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  $("pErr").textContent = "";
+});
+$("pConfirmar").addEventListener("click", async () => {
+  const btn = $("pConfirmar");
+  $("pErr").textContent = "";
+  const itens = perda.itens();
+  if (!itens.length) { $("pErr").textContent = "Bipe ou busque pelo menos um produto."; return; }
+  if (perda.invalida()) { $("pErr").textContent = "Confira as quantidades: precisam ser maiores que 0."; return; }
+  const falta = perda.faltas()[0];
+  if (falta) { mostrarFalta(falta.p, falta.q, perda); return; }
+  if (!motivo) { $("pErr").textContent = "Escolha o motivo."; return; }
+  btn.disabled = true;
+  try {
+    const r = await api("perdas", { method: "POST", body: { motivo, itens: itens.map(({ p, q }) => ({ id: p.id, quantidade: q })) } });
+    r.produtos.forEach(atualizarLocal);
+    toast(`Perda registrada (${MOTIVOS[motivo].toLowerCase()})`);
+    perda.limpar();
+    motivo = null;
+    $("pMotivos").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+    render();
+  } catch (err) {
+    const f = err.dados?.faltando?.[0];
+    if (f) {
+      await carregar().catch(() => {});
+      const p = produtos.find((x) => x.id === f.id);
+      if (p) { mostrarFalta(p, f.pede, perda); return; }
+    }
+    $("pErr").textContent = err.message;
+  } finally { btn.disabled = false; }
 });
 
 /* ---------- Receber mercadoria ---------- */
@@ -1285,8 +1293,16 @@ async function carregarVendas() {
   $("vdDia").textContent = rotuloDia(de);
   $("vdProx").disabled = ate > new Date();
   try {
-    const r = await api(`vendas?de=${encodeURIComponent(de.toISOString())}&ate=${encodeURIComponent(ate.toISOString())}`);
+    const periodo = `de=${encodeURIComponent(de.toISOString())}&ate=${encodeURIComponent(ate.toISOString())}`;
+    const [r, { perdas }] = await Promise.all([api(`vendas?${periodo}`), api(`perdas?${periodo}`)]);
     if (diaVendas !== de) return; // trocou de dia enquanto carregava
+    $("vdPerdasTitulo").hidden = !perdas.length;
+    $("vdPerdas").innerHTML = perdas.map((x) => `<div class="entrada ${x.cancelada_em ? "cancelada" : ""}" data-id="${x.id}">
+        <div style="min-width:0"><div class="meta">${new Date(x.criada_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+          · ${MOTIVOS[x.motivo]}${x.cancelada_em ? " · cancelada" : ""}</div>
+        <div class="itens">${esc(itensTexto(x.itens))}</div></div>
+        ${x.cancelada_em ? "" : `<button type="button" class="btn ghost">Cancelar</button>`}
+      </div>`).join("");
     vendasDoDia = r.vendas;
     const validas = r.vendas.filter((v) => !v.cancelada_em).length;
     $("vdResumo").innerHTML = `<div class="tot"><span>Total vendido</span><strong>${reais(r.resumo.total)}</strong>
@@ -1327,6 +1343,18 @@ $("vendaCancelar").addEventListener("click", async (e) => {
     toast("Venda cancelada. O estoque voltou.");
   } catch (err) { $("vendaErr").textContent = err.message; }
   finally { b.disabled = false; }
+});
+
+$("vdPerdas").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = "1"; b.textContent = "Tocar de novo"; return; }
+  b.disabled = true;
+  try {
+    const r = await api(`perdas/${b.closest(".entrada").dataset.id}/cancelar`, { method: "POST" });
+    r.produtos.forEach(atualizarLocal); render();
+    toast("Perda cancelada. O estoque voltou.");
+  } catch (err) { toast(err.message); }
+  carregarVendas();
 });
 
 /* ---------- Câmera (Chrome no Android e no computador) ---------- */

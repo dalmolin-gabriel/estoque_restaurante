@@ -53,12 +53,11 @@ async function rotear(request, env, url) {
     if (metodo === "POST") return criar(request, env, conta);
   }
 
-  const m = pathname.match(/^\/api\/produtos\/(\d+)(\/ajuste)?$/);
+  const m = pathname.match(/^\/api\/produtos\/(\d+)$/);
   if (m) {
     const id = Number(m[1]);
-    if (m[2] && metodo === "POST") return ajustar(request, env, conta, id);
-    if (!m[2] && metodo === "PATCH") return editar(request, env, conta, id);
-    if (!m[2] && metodo === "DELETE") return remover(env, conta, id);
+    if (metodo === "PATCH") return editar(request, env, conta, id);
+    if (metodo === "DELETE") return remover(env, conta, id);
   }
 
   if (pathname === "/api/vendas") {
@@ -69,7 +68,11 @@ async function rotear(request, env, url) {
     if (metodo === "GET") return listarEntradas(env, conta);
     if (metodo === "POST") return receber(request, env, conta);
   }
-  const c = pathname.match(/^\/api\/(vendas|entradas)\/([0-9a-f-]{36})\/cancelar$/);
+  if (pathname === "/api/perdas") {
+    if (metodo === "GET") return listarPerdas(env, conta, url);
+    if (metodo === "POST") return perder(request, env, conta);
+  }
+  const c = pathname.match(/^\/api\/(vendas|entradas|perdas)\/([0-9a-f-]{36})\/cancelar$/);
   if (c && metodo === "POST") return cancelar(env, conta, MOVIMENTOS[c[1]], c[2]);
 
   return json({ erro: "Não encontrado." }, 404);
@@ -142,6 +145,24 @@ function prepararBanco(env) {
         quantidade REAL NOT NULL
       )`,
       "CREATE INDEX IF NOT EXISTS entrada_itens_entrada ON entrada_itens (entrada_id)",
+      // Perdas: o que saiu do estoque sem ser vendido (venceu, quebrou, sumiu, consumo próprio).
+      `CREATE TABLE IF NOT EXISTS perdas (
+        id TEXT PRIMARY KEY,
+        conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+        criada_em TEXT NOT NULL,
+        motivo TEXT NOT NULL,
+        cancelada_em TEXT
+      )`,
+      "CREATE INDEX IF NOT EXISTS perdas_conta ON perdas (conta_id, criada_em)",
+      `CREATE TABLE IF NOT EXISTS perda_itens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        perda_id TEXT NOT NULL REFERENCES perdas(id) ON DELETE CASCADE,
+        item_id INTEGER,
+        nome TEXT NOT NULL,
+        unidade TEXT NOT NULL,
+        quantidade REAL NOT NULL
+      )`,
+      "CREATE INDEX IF NOT EXISTS perda_itens_perda ON perda_itens (perda_id)",
     ].map((sql) => env.DB.prepare(sql))
   )
     .then(() => adicionarColuna(env, "itens", "comprar", "REAL CHECK (comprar > 0)"))
@@ -299,9 +320,9 @@ async function criar(request, env, conta) {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${COLUNAS}`
   ).bind(conta.id, nome, unidade, quantidade, minimo, comprar, preco, codigo);
   try {
-    // Produto novo cadastrado na tela Comprar: o que veio na compra fica registrado
-    // como uma compra, no mesmo lote (ou entra o produto e a compra, ou nada).
-    if (b.registrar_compra === true && quantidade > 0) {
+    // A quantidade inicial é sempre uma compra registrada, no mesmo lote
+    // (ou entra o produto e a compra, ou nada). O estoque nunca muda sem registro.
+    if (quantidade > 0) {
       const id = crypto.randomUUID();
       const [res] = await env.DB.batch([
         inserir,
@@ -325,7 +346,7 @@ async function editar(request, env, conta, id) {
   const campos = [], valores = [];
   if (b.nome !== undefined) { campos.push("nome = ?"); valores.push(validarNome(b.nome)); }
   if (b.unidade !== undefined) { campos.push("unidade = ?"); valores.push(validarUnidade(b.unidade)); }
-  if (b.quantidade !== undefined) { campos.push("quantidade = ?"); valores.push(validarNumero(b.quantidade, "Quantidade")); }
+  if (b.quantidade !== undefined) throw new ErroUsuario("A quantidade só muda por venda, compra ou perda.");
   if (b.minimo !== undefined) { campos.push("minimo = ?"); valores.push(validarNumero(b.minimo, "Mínimo")); }
   if (b.comprar !== undefined) { campos.push("comprar = ?"); valores.push(validarComprar(b.comprar)); }
   if (b.preco_centavos !== undefined) { campos.push("preco_centavos = ?"); valores.push(validarPreco(b.preco_centavos)); }
@@ -348,21 +369,6 @@ async function editar(request, env, conta, id) {
   }
 }
 
-// Soma ou tira uma quantidade. Feito direto no banco para que duas pessoas
-// mexendo ao mesmo tempo não apaguem a alteração uma da outra.
-async function ajustar(request, env, conta, id) {
-  const { delta } = await corpo(request);
-  if (typeof delta !== "number" || !Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 1e6) {
-    throw new ErroUsuario("Informe quanto somar ou tirar.");
-  }
-  const p = await env.DB.prepare(
-    `UPDATE itens SET quantidade = MAX(0, ROUND(quantidade + ?, 3)), atualizado_em = datetime('now')
-     WHERE id = ? AND conta_id = ? RETURNING ${COLUNAS}`
-  ).bind(delta, id, conta.id).first();
-  if (!p) throw new ErroUsuario("Produto não encontrado.", 404);
-  return json({ produto: p });
-}
-
 // Um código de barras só pode estar em um produto da conta.
 async function codigoLivre(env, conta, codigo, idAtual) {
   const dono = await env.DB.prepare("SELECT id, nome FROM itens WHERE conta_id = ? AND codigo = ?").bind(conta.id, codigo).first();
@@ -381,7 +387,9 @@ async function remover(env, conta, id) {
 // então se duas vendas ao mesmo tempo passarem do estoque, a segunda é desfeita inteira.
 
 const PAGAMENTOS = ["dinheiro", "pix", "debito", "credito"];
+const MOTIVOS = ["venceu", "quebrou", "sumiu", "consumo"];
 const MOVIMENTOS = {
+  perdas: { tabela: "perdas", itens: "perda_itens", chave: "perda_id", sinal: -1, nome: "perda", nomeCampo: "perda" },
   vendas: { tabela: "vendas", itens: "venda_itens", chave: "venda_id", sinal: -1, nome: "venda", nomeCampo: "venda" },
   entradas: { tabela: "entradas", itens: "entrada_itens", chave: "entrada_id", sinal: 1, nome: "compra", nomeCampo: "entrada" },
 };
@@ -415,6 +423,34 @@ async function vender(request, env, conta) {
   return json({ venda, produtos }, 201);
 }
 
+async function perder(request, env, conta) {
+  const b = await corpo(request);
+  if (!MOTIVOS.includes(b.motivo)) throw new ErroUsuario("Escolha o motivo da perda.");
+  const linhas = await lerLinhas(env, conta, b.itens);
+  recusarSeFaltar(linhas, "a perda é de");
+  const itens = linhas.map((l) => ({ item_id: l.produto.id, nome: l.produto.nome, unidade: l.produto.unidade, quantidade: l.quantidade }));
+  const perda = { id: crypto.randomUUID(), criada_em: new Date().toISOString(), motivo: b.motivo, cancelada_em: null, itens };
+  const produtos = await gravar(env, conta, linhas, -1, [
+    env.DB.prepare("INSERT INTO perdas (id, conta_id, criada_em, motivo) VALUES (?, ?, ?, ?)").bind(perda.id, conta.id, perda.criada_em, perda.motivo),
+    ...itens.map((i) => env.DB.prepare(
+      "INSERT INTO perda_itens (perda_id, item_id, nome, unidade, quantidade) VALUES (?, ?, ?, ?, ?)"
+    ).bind(perda.id, i.item_id, i.nome, i.unidade, i.quantidade)),
+  ], "a perda é de");
+  return json({ perda, produtos }, 201);
+}
+
+async function listarPerdas(env, conta, url) {
+  const de = lerData(url.searchParams.get("de"));
+  const ate = lerData(url.searchParams.get("ate"));
+  const filtro = "FROM perdas WHERE conta_id = ? AND criada_em >= ? AND criada_em < ?";
+  const [perdas, itens] = await env.DB.batch([
+    env.DB.prepare(`SELECT id, criada_em, motivo, cancelada_em ${filtro} ORDER BY criada_em DESC, rowid DESC LIMIT 500`).bind(conta.id, de, ate),
+    env.DB.prepare(`SELECT perda_id, item_id, nome, unidade, quantidade FROM perda_itens
+      WHERE perda_id IN (SELECT id ${filtro}) ORDER BY id`).bind(conta.id, de, ate),
+  ]);
+  return json({ perdas: juntarItens(perdas.results, itens.results, "perda_id") });
+}
+
 async function receber(request, env, conta) {
   const b = await corpo(request);
   const linhas = await lerLinhas(env, conta, b.itens);
@@ -430,7 +466,7 @@ async function receber(request, env, conta) {
 }
 
 // Grava o registro e mexe no estoque no mesmo lote. Devolve os produtos atualizados.
-async function gravar(env, conta, linhas, sinal, registro) {
+async function gravar(env, conta, linhas, sinal, registro, acao) {
   const mexer = linhas.map((l) =>
     env.DB.prepare(`${SOMAR} RETURNING ${COLUNAS}`).bind(sinal * l.quantidade, l.produto.id, conta.id));
   try {
@@ -439,7 +475,7 @@ async function gravar(env, conta, linhas, sinal, registro) {
   } catch (e) {
     if (!String(e.message).includes("CHECK")) throw e;
     // Outra venda passou na frente: confere de novo para dizer o que falta.
-    recusarSeFaltar(await lerLinhas(env, conta, linhas.map((l) => ({ id: l.produto.id, quantidade: l.quantidade }))));
+    recusarSeFaltar(await lerLinhas(env, conta, linhas.map((l) => ({ id: l.produto.id, quantidade: l.quantidade }))), acao);
     throw new ErroUsuario("O estoque mudou enquanto você registrava. Tente de novo.", 409);
   }
 }
@@ -470,13 +506,13 @@ async function lerLinhas(env, conta, itens) {
   });
 }
 
-function recusarSeFaltar(linhas) {
+function recusarSeFaltar(linhas, acao = "a venda pede") {
   const faltando = linhas
     .filter((l) => l.produto.quantidade < l.quantidade)
     .map((l) => ({ id: l.produto.id, nome: l.produto.nome, unidade: l.produto.unidade, tem: l.produto.quantidade, pede: l.quantidade }));
   if (!faltando.length) return;
   const f = faltando[0];
-  throw new ErroUsuario(`${f.nome}: só tem ${numero(f.tem)} ${f.unidade} no estoque (a venda pede ${numero(f.pede)}).`, 409, { faltando });
+  throw new ErroUsuario(`${f.nome}: só tem ${numero(f.tem)} ${f.unidade} no estoque (${acao} ${numero(f.pede)}).`, 409, { faltando });
 }
 
 async function listarVendas(env, conta, url) {

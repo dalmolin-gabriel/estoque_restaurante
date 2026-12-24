@@ -115,7 +115,7 @@ test("uma conta não vê nem mexe no estoque da outra", async () => {
 
   const ovosDoBar = (await bar("/api/produtos")).dados.produtos[0];
   assert.equal((await padaria(`/api/produtos/${ovosDoBar.id}/ajuste`, { method: "POST", body: { delta: -5 } })).status, 404);
-  assert.equal((await padaria(`/api/produtos/${ovosDoBar.id}`, { method: "PATCH", body: { quantidade: 0 } })).status, 404);
+  assert.equal((await padaria(`/api/produtos/${ovosDoBar.id}`, { method: "PATCH", body: { minimo: 0 } })).status, 404);
   assert.equal((await padaria(`/api/produtos/${ovosDoBar.id}`, { method: "DELETE" })).status, 404);
   assert.equal((await bar("/api/produtos")).dados.produtos[0].quantidade, 30);
 });
@@ -131,28 +131,27 @@ test("recusa dados inválidos de produto", async () => {
   }
 });
 
-test("+/− mexe na quantidade e nunca fica negativa", async () => {
+test("a quantidade não muda à mão: só por venda, compra ou perda", async () => {
   const { dados } = await bar("/api/produtos", { method: "POST", body: { nome: "Tomate", unidade: "kg", quantidade: 1, minimo: 3 } });
   const id = dados.produto.id;
-  let r = await bar(`/api/produtos/${id}/ajuste`, { method: "POST", body: { delta: 2.5 } });
-  assert.equal(r.dados.produto.quantidade, 3.5);
-  r = await bar(`/api/produtos/${id}/ajuste`, { method: "POST", body: { delta: -10 } });
-  assert.equal(r.dados.produto.quantidade, 0);
+  assert.equal((await bar(`/api/produtos/${id}/ajuste`, { method: "POST", body: { delta: 2 } })).status, 404);
+  const r = await bar(`/api/produtos/${id}`, { method: "PATCH", body: { quantidade: 50 } });
+  assert.equal(r.status, 400);
+  assert.match(r.dados.erro, /venda, compra ou perda/);
+  assert.equal((await bar("/api/produtos")).dados.produtos.find((p) => p.id === id).quantidade, 1);
 });
 
-test("duas pessoas apertando + ao mesmo tempo: nenhuma alteração se perde", async () => {
-  const { dados } = await bar("/api/produtos", { method: "POST", body: { nome: "Arroz", unidade: "kg", quantidade: 0, minimo: 5 } });
-  const id = dados.produto.id;
-  await Promise.all(Array.from({ length: 10 }, (_, i) =>
-    (i % 2 ? bar : barFunc)(`/api/produtos/${id}/ajuste`, { method: "POST", body: { delta: 1 } })));
-  assert.equal((await bar("/api/produtos")).dados.produtos.find((p) => p.id === id).quantidade, 10);
+test("produto criado com quantidade já registra a compra", async () => {
+  const p = (await bar("/api/produtos", { method: "POST", body: { nome: "Arroz", unidade: "kg", quantidade: 10, minimo: 5 } })).dados.produto;
+  const compras = (await bar("/api/entradas")).dados.entradas;
+  assert.ok(compras.some((e) => e.itens.some((i) => i.item_id === p.id && i.quantidade === 10)));
 });
 
-test("edita contagem, mínimo e nome", async () => {
+test("edita mínimo e nome", async () => {
   const ovos = (await bar("/api/produtos")).dados.produtos.find((p) => p.nome === "Ovos");
-  const r = await bar(`/api/produtos/${ovos.id}`, { method: "PATCH", body: { quantidade: 5, minimo: 6, nome: "Ovos brancos" } });
+  const r = await bar(`/api/produtos/${ovos.id}`, { method: "PATCH", body: { minimo: 6, nome: "Ovos brancos" } });
   assert.equal(r.status, 200);
-  assert.deepEqual([r.dados.produto.quantidade, r.dados.produto.minimo, r.dados.produto.nome], [5, 6, "Ovos brancos"]);
+  assert.deepEqual([r.dados.produto.quantidade, r.dados.produto.minimo, r.dados.produto.nome], [30, 6, "Ovos brancos"]);
   assert.equal((await bar(`/api/produtos/${ovos.id}`, { method: "PATCH", body: { nome: "tomate" } })).status, 409);
 });
 

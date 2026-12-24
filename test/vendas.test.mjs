@@ -272,3 +272,38 @@ test("produto novo pela compra com quantidade 0: só cria, sem compra", async ()
   assert.equal(r.status, 201);
   assert.equal((await loja("/api/entradas")).dados.entradas.length, antes);
 });
+
+/* ---------- Perdas ---------- */
+
+const perder = (quem, itens, motivo = "venceu") => quem("/api/perdas", { method: "POST", body: { motivo, itens } });
+
+test("perda tira do estoque, fica registrada com o motivo e pode ser cancelada", async () => {
+  const p = await novo(loja, { nome: "Iogurte", quantidade: 10, preco_centavos: 400 });
+  const r = await perder(loja, [{ id: p.id, quantidade: 2 }], "venceu");
+  assert.equal(r.status, 201, JSON.stringify(r.dados));
+  assert.equal(r.dados.produtos[0].quantidade, 8);
+  const lista = (await loja(`/api/perdas?${dia()}`)).dados.perdas;
+  const essa = lista.find((x) => x.id === r.dados.perda.id);
+  assert.equal(essa.motivo, "venceu");
+  assert.deepEqual(essa.itens.map((i) => [i.nome, i.quantidade]), [["Iogurte", 2]]);
+  // Perda não entra no total de vendas
+  const vendas = (await loja(`/api/vendas?${dia()}`)).dados;
+  assert.ok(vendas.vendas.every((v) => v.itens.every((i) => i.nome !== "Iogurte")));
+  // Cancelar devolve, uma vez só
+  assert.equal((await outra(`/api/perdas/${essa.id}/cancelar`, { method: "POST" })).status, 404);
+  assert.equal((await loja(`/api/perdas/${essa.id}/cancelar`, { method: "POST" })).status, 200);
+  assert.equal((await loja(`/api/perdas/${essa.id}/cancelar`, { method: "POST" })).status, 409);
+  assert.equal(await estoque(p.id), 10);
+});
+
+test("perda não tira mais do que tem e recusa motivo inválido", async () => {
+  const p = await novo(loja, { nome: "Ovo", quantidade: 3 });
+  const r = await perder(loja, [{ id: p.id, quantidade: 5 }], "quebrou");
+  assert.equal(r.status, 409);
+  assert.equal(r.dados.faltando[0].tem, 3);
+  assert.equal((await perder(loja, [{ id: p.id, quantidade: 1 }], "festa")).status, 400);
+  for (const motivo of ["venceu", "quebrou", "sumiu", "consumo"]) {
+    assert.equal((await perder(loja, [{ id: p.id, quantidade: 0.5 }], motivo)).status, 201, motivo);
+  }
+  assert.equal(await estoque(p.id), 1);
+});
