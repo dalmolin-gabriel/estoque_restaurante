@@ -83,3 +83,164 @@ test("preço e código: opcionais, editáveis e únicos por conta", async () => 
   assert.equal(r.dados.produto.codigo, null);
   assert.equal(r.dados.produto.preco_centavos, null);
 });
+
+/* ---------- Task 2: registrar venda ---------- */
+
+const vender = (quem, itens, pagamento = "dinheiro") => quem("/api/vendas", { method: "POST", body: { pagamento, itens } });
+
+test("venda baixa o estoque e guarda o total", async () => {
+  const bala = await novo(loja, { nome: "Bala", quantidade: 20, minimo: 5, preco_centavos: 350 });
+  const choc = await novo(loja, { nome: "Chocolate", quantidade: 3, preco_centavos: 1250 });
+  const r = await vender(loja, [{ id: bala.id, quantidade: 2 }, { id: choc.id, quantidade: 1 }], "pix");
+  assert.equal(r.status, 201, JSON.stringify(r.dados));
+  assert.equal(r.dados.venda.total_centavos, 2 * 350 + 1250);
+  assert.equal(r.dados.venda.pagamento, "pix");
+  assert.equal(r.dados.venda.itens.length, 2);
+  assert.equal(await estoque(bala.id), 18);
+  assert.equal(await estoque(choc.id), 2);
+  assert.equal(r.dados.produtos.find((p) => p.id === bala.id).quantidade, 18);
+});
+
+test("mesmo produto duas vezes no pedido é somado", async () => {
+  const p = await novo(loja, { nome: "Chiclete", quantidade: 5, preco_centavos: 50 });
+  let r = await vender(loja, [{ id: p.id, quantidade: 3 }, { id: p.id, quantidade: 3 }]);
+  assert.equal(r.status, 409); // 6 > 5
+  assert.equal(await estoque(p.id), 5);
+  r = await vender(loja, [{ id: p.id, quantidade: 2 }, { id: p.id, quantidade: 3 }]);
+  assert.equal(r.status, 201);
+  assert.equal(r.dados.venda.itens.length, 1);
+  assert.equal(r.dados.venda.itens[0].quantidade, 5);
+  assert.equal(await estoque(p.id), 0);
+});
+
+test("venda maior que o estoque é bloqueada e diz o que falta", async () => {
+  const p = await novo(loja, { nome: "Bala de goma", quantidade: 8, preco_centavos: 100 });
+  const outro = await novo(loja, { nome: "Pé de moleque", quantidade: 10, preco_centavos: 200 });
+  const r = await vender(loja, [{ id: outro.id, quantidade: 1 }, { id: p.id, quantidade: 10 }]);
+  assert.equal(r.status, 409);
+  assert.deepEqual(r.dados.faltando, [{ id: p.id, nome: "Bala de goma", unidade: "un", tem: 8, pede: 10 }]);
+  assert.equal(await estoque(p.id), 8);
+  assert.equal(await estoque(outro.id), 10); // nada da venda passou
+});
+
+test("vendas ao mesmo tempo nunca passam do estoque", async () => {
+  const p = await novo(loja, { nome: "Trufa", quantidade: 5, preco_centavos: 500 });
+  const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => vender(i % 2 ? loja : caixa2, [{ id: p.id, quantidade: 1 }])));
+  assert.equal(rs.filter((r) => r.status === 201).length, 5);
+  assert.ok(rs.every((r) => r.status === 201 || r.status === 409));
+  assert.equal(await estoque(p.id), 0);
+});
+
+test("venda recusa pedido inválido, produto sem preço e produto de outra conta", async () => {
+  const semPreco = await novo(loja, { nome: "Doce sem preço", quantidade: 5 });
+  const daOutra = await novo(outra, { nome: "Arroz 5 kg", quantidade: 5, preco_centavos: 3290 });
+  const ok = await novo(loja, { nome: "Cocada", quantidade: 5, preco_centavos: 300 });
+  let r = await vender(loja, [{ id: semPreco.id, quantidade: 1 }]);
+  assert.equal(r.status, 400);
+  assert.match(r.dados.erro, /Doce sem preço/);
+  assert.equal((await vender(loja, [{ id: daOutra.id, quantidade: 1 }])).status, 404);
+  for (const [itens, pag] of [[[], "pix"], [[{ id: ok.id, quantidade: 0 }], "pix"], [[{ id: ok.id, quantidade: -1 }], "pix"],
+    [[{ id: ok.id, quantidade: "1" }], "pix"], [[{ id: ok.id, quantidade: 1 }], "cheque"]]) {
+    assert.equal((await vender(loja, itens, pag)).status, 400, JSON.stringify([itens, pag]));
+  }
+  assert.equal(await estoque(ok.id), 5);
+});
+
+test("venda a granel aceita quantidade com vírgula", async () => {
+  const p = await novo(loja, { nome: "Amendoim", unidade: "kg", quantidade: 2, preco_centavos: 2000 });
+  const r = await vender(loja, [{ id: p.id, quantidade: 0.35 }]);
+  assert.equal(r.status, 201);
+  assert.equal(r.dados.venda.total_centavos, 700);
+  assert.equal(await estoque(p.id), 1.65);
+});
+
+/* ---------- Task 3: listar e cancelar ---------- */
+
+const dia = () => {
+  const de = new Date(Date.now() - 3600e3).toISOString();
+  const ate = new Date(Date.now() + 3600e3).toISOString();
+  return `de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}`;
+};
+
+test("lista as vendas do período com resumo por forma de pagamento", async () => {
+  const p = await novo(outra, { nome: "Feijão", quantidade: 100, preco_centavos: 1000 });
+  await vender(outra, [{ id: p.id, quantidade: 10 }], "dinheiro");
+  await vender(outra, [{ id: p.id, quantidade: 1 }, { id: p.id, quantidade: 0.5 }], "pix");
+  await vender(outra, [{ id: p.id, quantidade: 3 }], "debito");
+  await vender(outra, [{ id: p.id, quantidade: 50 }], "credito");
+  const r = await outra(`/api/vendas?${dia()}`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.dados.resumo, { total: 64500, dinheiro: 10000, pix: 1500, debito: 3000, credito: 50000 });
+  assert.equal(r.dados.vendas.length, 4);
+  assert.equal(r.dados.vendas[0].pagamento, "credito"); // mais nova primeiro
+  assert.equal(r.dados.vendas[0].itens[0].nome, "Feijão");
+  // Fora do período: nada
+  const longe = await outra(`/api/vendas?de=2020-01-01T00:00:00.000Z&ate=2020-01-02T00:00:00.000Z`);
+  assert.deepEqual(longe.dados.vendas, []);
+  assert.equal(longe.dados.resumo.total, 0);
+  // Outra conta não vê
+  assert.ok((await loja(`/api/vendas?${dia()}`)).dados.vendas.every((v) => v.itens[0].nome !== "Feijão"));
+  assert.equal((await outra("/api/vendas?de=ontem&ate=hoje")).status, 400);
+});
+
+test("cancelar venda devolve o estoque uma vez só e sai do resumo", async () => {
+  const p = await novo(outra, { nome: "Leite", quantidade: 10, preco_centavos: 600 });
+  const v = (await vender(outra, [{ id: p.id, quantidade: 4 }], "pix")).dados.venda;
+  const antes = (await outra(`/api/vendas?${dia()}`)).dados.resumo.pix;
+  assert.equal((await loja(`/api/vendas/${v.id}/cancelar`, { method: "POST" })).status, 404); // outra conta
+  const rs = await Promise.all([1, 2, 3].map(() => outra(`/api/vendas/${v.id}/cancelar`, { method: "POST" })));
+  assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409, 409]);
+  const lista = (await outra("/api/produtos")).dados.produtos;
+  assert.equal(lista.find((x) => x.id === p.id).quantidade, 10);
+  const depois = await outra(`/api/vendas?${dia()}`);
+  assert.equal(depois.dados.resumo.pix, antes - 2400);
+  assert.ok(depois.dados.vendas.find((x) => x.id === v.id).cancelada_em);
+});
+
+test("venda de produto apagado continua na lista e pode ser cancelada", async () => {
+  const p = await novo(outra, { nome: "Pão de mel", quantidade: 3, preco_centavos: 450 });
+  const v = (await vender(outra, [{ id: p.id, quantidade: 1 }])).dados.venda;
+  await outra(`/api/produtos/${p.id}`, { method: "DELETE" });
+  const lista = (await outra(`/api/vendas?${dia()}`)).dados.vendas;
+  assert.equal(lista.find((x) => x.id === v.id).itens[0].nome, "Pão de mel");
+  assert.equal((await outra(`/api/vendas/${v.id}/cancelar`, { method: "POST" })).status, 200);
+});
+
+/* ---------- Task 4: entradas ---------- */
+
+const receber = (quem, itens) => quem("/api/entradas", { method: "POST", body: { itens } });
+
+test("entrou 50, vendeu 10, ficou 40", async () => {
+  const p = await novo(loja, { nome: "Paçoca rolha", preco_centavos: 150 });
+  const e = await receber(loja, [{ id: p.id, quantidade: 50 }]);
+  assert.equal(e.status, 201, JSON.stringify(e.dados));
+  assert.equal(e.dados.produtos[0].quantidade, 50);
+  assert.equal((await vender(loja, [{ id: p.id, quantidade: 10 }])).status, 201);
+  assert.equal(await estoque(p.id), 40);
+  const ultimas = (await loja("/api/entradas")).dados.entradas;
+  assert.equal(ultimas[0].id, e.dados.entrada.id);
+  assert.deepEqual(ultimas[0].itens.map((i) => [i.nome, i.quantidade]), [["Paçoca rolha", 50]]);
+});
+
+test("produto sem preço pode entrar; outra conta não", async () => {
+  const p = await novo(loja, { nome: "Embalagem" });
+  assert.equal((await receber(loja, [{ id: p.id, quantidade: 100 }])).status, 201);
+  assert.equal((await receber(outra, [{ id: p.id, quantidade: 1 }])).status, 404);
+  assert.equal((await receber(loja, [])).status, 400);
+});
+
+test("cancelar entrada tira do estoque, mas não se já foi vendido", async () => {
+  const p = await novo(loja, { nome: "Brigadeiro", preco_centavos: 300 });
+  const e1 = (await receber(loja, [{ id: p.id, quantidade: 10 }])).dados.entrada;
+  assert.equal((await loja(`/api/entradas/${e1.id}/cancelar`, { method: "POST" })).status, 200);
+  assert.equal(await estoque(p.id), 0);
+  assert.equal((await loja(`/api/entradas/${e1.id}/cancelar`, { method: "POST" })).status, 409);
+
+  const e2 = (await receber(loja, [{ id: p.id, quantidade: 10 }])).dados.entrada;
+  await vender(loja, [{ id: p.id, quantidade: 4 }]);
+  const r = await loja(`/api/entradas/${e2.id}/cancelar`, { method: "POST" });
+  assert.equal(r.status, 409);
+  assert.match(r.dados.erro, /Brigadeiro/);
+  assert.equal(await estoque(p.id), 6);
+  assert.ok(!(await loja("/api/entradas")).dados.entradas.find((x) => x.id === e2.id).cancelada_em);
+});

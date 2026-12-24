@@ -18,7 +18,7 @@ export default {
     try {
       return await rotear(request, env, url);
     } catch (e) {
-      if (e instanceof ErroUsuario) return json({ erro: e.message }, e.status);
+      if (e instanceof ErroUsuario) return json({ erro: e.message, ...e.extra }, e.status);
       console.error(e);
       return json({ erro: "Algo deu errado no servidor. Tente de novo." }, 500);
     }
@@ -26,9 +26,10 @@ export default {
 };
 
 class ErroUsuario extends Error {
-  constructor(message, status = 400) {
+  constructor(message, status = 400, extra = {}) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 
@@ -59,6 +60,17 @@ async function rotear(request, env, url) {
     if (!m[2] && metodo === "PATCH") return editar(request, env, conta, id);
     if (!m[2] && metodo === "DELETE") return remover(env, conta, id);
   }
+
+  if (pathname === "/api/vendas") {
+    if (metodo === "GET") return listarVendas(env, conta, url);
+    if (metodo === "POST") return vender(request, env, conta);
+  }
+  if (pathname === "/api/entradas") {
+    if (metodo === "GET") return listarEntradas(env, conta);
+    if (metodo === "POST") return receber(request, env, conta);
+  }
+  const c = pathname.match(/^\/api\/(vendas|entradas)\/([0-9a-f-]{36})\/cancelar$/);
+  if (c && metodo === "POST") return cancelar(env, conta, MOVIMENTOS[c[1]], c[2]);
 
   return json({ erro: "Não encontrado." }, 404);
 }
@@ -93,6 +105,43 @@ function prepararBanco(env) {
         atualizado_em TEXT NOT NULL DEFAULT (datetime('now')),
         UNIQUE (conta_id, nome)
       )`,
+      // Vendas e entradas de mercadoria. Cada linha guarda nome, unidade (e preço) do
+      // momento, para o histórico não mudar se o produto for editado ou apagado.
+      `CREATE TABLE IF NOT EXISTS vendas (
+        id TEXT PRIMARY KEY,
+        conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+        criada_em TEXT NOT NULL,
+        pagamento TEXT NOT NULL,
+        total_centavos INTEGER NOT NULL,
+        cancelada_em TEXT
+      )`,
+      "CREATE INDEX IF NOT EXISTS vendas_conta ON vendas (conta_id, criada_em)",
+      `CREATE TABLE IF NOT EXISTS venda_itens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        venda_id TEXT NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
+        item_id INTEGER,
+        nome TEXT NOT NULL,
+        unidade TEXT NOT NULL,
+        quantidade REAL NOT NULL,
+        preco_centavos INTEGER NOT NULL
+      )`,
+      "CREATE INDEX IF NOT EXISTS venda_itens_venda ON venda_itens (venda_id)",
+      `CREATE TABLE IF NOT EXISTS entradas (
+        id TEXT PRIMARY KEY,
+        conta_id INTEGER NOT NULL REFERENCES contas(id) ON DELETE CASCADE,
+        criada_em TEXT NOT NULL,
+        cancelada_em TEXT
+      )`,
+      "CREATE INDEX IF NOT EXISTS entradas_conta ON entradas (conta_id, criada_em)",
+      `CREATE TABLE IF NOT EXISTS entrada_itens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entrada_id TEXT NOT NULL REFERENCES entradas(id) ON DELETE CASCADE,
+        item_id INTEGER,
+        nome TEXT NOT NULL,
+        unidade TEXT NOT NULL,
+        quantidade REAL NOT NULL
+      )`,
+      "CREATE INDEX IF NOT EXISTS entrada_itens_entrada ON entrada_itens (entrada_id)",
     ].map((sql) => env.DB.prepare(sql))
   )
     .then(() => adicionarColuna(env, "itens", "comprar", "REAL CHECK (comprar > 0)"))
@@ -310,6 +359,200 @@ async function remover(env, conta, id) {
   const r = await env.DB.prepare("DELETE FROM itens WHERE id = ? AND conta_id = ?").bind(id, conta.id).run();
   if (!r.meta.changes) throw new ErroUsuario("Produto não encontrado.", 404);
   return json({ ok: true });
+}
+
+/* ---------- Vendas e entradas de mercadoria ---------- */
+// Tudo de uma venda (ou entrada) vai num único lote do banco, que funciona como
+// transação: ou entra tudo, ou nada. A coluna quantidade não aceita valor negativo,
+// então se duas vendas ao mesmo tempo passarem do estoque, a segunda é desfeita inteira.
+
+const PAGAMENTOS = ["dinheiro", "pix", "debito", "credito"];
+const MOVIMENTOS = {
+  vendas: { tabela: "vendas", itens: "venda_itens", chave: "venda_id", sinal: -1, nome: "venda", nomeCampo: "venda" },
+  entradas: { tabela: "entradas", itens: "entrada_itens", chave: "entrada_id", sinal: 1, nome: "entrada", nomeCampo: "entrada" },
+};
+const SOMAR = `UPDATE itens SET quantidade = ROUND(quantidade + ?, 3), atualizado_em = datetime('now')
+  WHERE id = ? AND conta_id = ?`;
+
+async function vender(request, env, conta) {
+  const b = await corpo(request);
+  if (!PAGAMENTOS.includes(b.pagamento)) throw new ErroUsuario("Escolha a forma de pagamento.");
+  const linhas = await lerLinhas(env, conta, b.itens);
+  const semPreco = linhas.find((l) => l.produto.preco_centavos === null);
+  if (semPreco) throw new ErroUsuario(`${semPreco.produto.nome} não tem preço. Coloque o preço antes de vender.`);
+  recusarSeFaltar(linhas);
+
+  const itens = linhas.map((l) => ({
+    item_id: l.produto.id, nome: l.produto.nome, unidade: l.produto.unidade,
+    quantidade: l.quantidade, preco_centavos: l.produto.preco_centavos,
+  }));
+  const venda = {
+    id: crypto.randomUUID(), criada_em: new Date().toISOString(), pagamento: b.pagamento,
+    total_centavos: itens.reduce((t, i) => t + Math.round(i.quantidade * i.preco_centavos), 0),
+    cancelada_em: null, itens,
+  };
+  const produtos = await gravar(env, conta, linhas, -1, [
+    env.DB.prepare("INSERT INTO vendas (id, conta_id, criada_em, pagamento, total_centavos) VALUES (?, ?, ?, ?, ?)")
+      .bind(venda.id, conta.id, venda.criada_em, venda.pagamento, venda.total_centavos),
+    ...itens.map((i) => env.DB.prepare(
+      "INSERT INTO venda_itens (venda_id, item_id, nome, unidade, quantidade, preco_centavos) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(venda.id, i.item_id, i.nome, i.unidade, i.quantidade, i.preco_centavos)),
+  ]);
+  return json({ venda, produtos }, 201);
+}
+
+async function receber(request, env, conta) {
+  const b = await corpo(request);
+  const linhas = await lerLinhas(env, conta, b.itens);
+  const itens = linhas.map((l) => ({ item_id: l.produto.id, nome: l.produto.nome, unidade: l.produto.unidade, quantidade: l.quantidade }));
+  const entrada = { id: crypto.randomUUID(), criada_em: new Date().toISOString(), cancelada_em: null, itens };
+  const produtos = await gravar(env, conta, linhas, 1, [
+    env.DB.prepare("INSERT INTO entradas (id, conta_id, criada_em) VALUES (?, ?, ?)").bind(entrada.id, conta.id, entrada.criada_em),
+    ...itens.map((i) => env.DB.prepare(
+      "INSERT INTO entrada_itens (entrada_id, item_id, nome, unidade, quantidade) VALUES (?, ?, ?, ?, ?)"
+    ).bind(entrada.id, i.item_id, i.nome, i.unidade, i.quantidade)),
+  ]);
+  return json({ entrada, produtos }, 201);
+}
+
+// Grava o registro e mexe no estoque no mesmo lote. Devolve os produtos atualizados.
+async function gravar(env, conta, linhas, sinal, registro) {
+  const mexer = linhas.map((l) =>
+    env.DB.prepare(`${SOMAR} RETURNING ${COLUNAS}`).bind(sinal * l.quantidade, l.produto.id, conta.id));
+  try {
+    const res = await env.DB.batch([...registro, ...mexer]);
+    return res.slice(registro.length).map((r) => r.results[0]);
+  } catch (e) {
+    if (!String(e.message).includes("CHECK")) throw e;
+    // Outra venda passou na frente: confere de novo para dizer o que falta.
+    recusarSeFaltar(await lerLinhas(env, conta, linhas.map((l) => ({ id: l.produto.id, quantidade: l.quantidade }))));
+    throw new ErroUsuario("O estoque mudou enquanto você registrava. Tente de novo.", 409);
+  }
+}
+
+// Confere o pedido: soma produtos repetidos e busca cada um na conta logada.
+async function lerLinhas(env, conta, itens) {
+  if (!Array.isArray(itens) || !itens.length) throw new ErroUsuario("Adicione pelo menos um produto.");
+  if (itens.length > 200) throw new ErroUsuario("Produtos demais de uma vez.");
+  const soma = new Map();
+  for (const l of itens) {
+    if (!l || !Number.isInteger(l.id)) throw new ErroUsuario("Pedido inválido.");
+    const q = l.quantidade;
+    if (typeof q !== "number" || !Number.isFinite(q) || q <= 0 || q > 1e6) {
+      throw new ErroUsuario("A quantidade precisa ser maior que 0.");
+    }
+    soma.set(l.id, (soma.get(l.id) ?? 0) + q);
+  }
+  const ids = [...soma.keys()];
+  const { results } = await env.DB.prepare(
+    `SELECT ${COLUNAS} FROM itens WHERE conta_id = ? AND id IN (${ids.map(() => "?").join(", ")})`
+  ).bind(conta.id, ...ids).all();
+  if (results.length !== ids.length) throw new ErroUsuario("Produto não encontrado.", 404);
+  const porId = new Map(results.map((p) => [p.id, p]));
+  return ids.map((id) => {
+    const quantidade = Math.round(soma.get(id) * 1000) / 1000;
+    if (quantidade <= 0) throw new ErroUsuario("A quantidade precisa ser maior que 0.");
+    return { produto: porId.get(id), quantidade };
+  });
+}
+
+function recusarSeFaltar(linhas) {
+  const faltando = linhas
+    .filter((l) => l.produto.quantidade < l.quantidade)
+    .map((l) => ({ id: l.produto.id, nome: l.produto.nome, unidade: l.produto.unidade, tem: l.produto.quantidade, pede: l.quantidade }));
+  if (!faltando.length) return;
+  const f = faltando[0];
+  throw new ErroUsuario(`${f.nome}: só tem ${numero(f.tem)} ${f.unidade} no estoque (a venda pede ${numero(f.pede)}).`, 409, { faltando });
+}
+
+async function listarVendas(env, conta, url) {
+  const de = lerData(url.searchParams.get("de"));
+  const ate = lerData(url.searchParams.get("ate"));
+  const filtro = "FROM vendas WHERE conta_id = ? AND criada_em >= ? AND criada_em < ?";
+  const [vendas, itens] = await env.DB.batch([
+    env.DB.prepare(`SELECT id, criada_em, pagamento, total_centavos, cancelada_em ${filtro}
+      ORDER BY criada_em DESC, rowid DESC LIMIT 500`).bind(conta.id, de, ate),
+    env.DB.prepare(`SELECT venda_id, item_id, nome, unidade, quantidade, preco_centavos FROM venda_itens
+      WHERE venda_id IN (SELECT id ${filtro}) ORDER BY id`).bind(conta.id, de, ate),
+  ]);
+  const lista = juntarItens(vendas.results, itens.results, "venda_id");
+  const resumo = { total: 0, dinheiro: 0, pix: 0, debito: 0, credito: 0 };
+  for (const v of lista) {
+    if (v.cancelada_em) continue;
+    resumo.total += v.total_centavos;
+    resumo[v.pagamento] += v.total_centavos;
+  }
+  return json({ vendas: lista, resumo });
+}
+
+async function listarEntradas(env, conta) {
+  const recentes = "SELECT id FROM entradas WHERE conta_id = ? ORDER BY criada_em DESC, rowid DESC LIMIT 30";
+  const [entradas, itens] = await env.DB.batch([
+    env.DB.prepare(`SELECT id, criada_em, cancelada_em FROM entradas WHERE id IN (${recentes})
+      ORDER BY criada_em DESC, rowid DESC`).bind(conta.id),
+    env.DB.prepare(`SELECT entrada_id, item_id, nome, unidade, quantidade FROM entrada_itens
+      WHERE entrada_id IN (${recentes}) ORDER BY id`).bind(conta.id),
+  ]);
+  return json({ entradas: juntarItens(entradas.results, itens.results, "entrada_id") });
+}
+
+function juntarItens(registros, itens, chave) {
+  const porId = new Map(registros.map((r) => [r.id, { ...r, itens: [] }]));
+  for (const { [chave]: id, ...item } of itens) porId.get(id)?.itens.push(item);
+  return [...porId.values()];
+}
+
+// Cancelar devolve (venda) ou tira (entrada) do estoque, uma vez só: as mudanças no
+// estoque só valem se o registro ainda não estiver cancelado, e a marcação vem por último.
+async function cancelar(env, conta, mov, id) {
+  const reg = await env.DB.prepare(`SELECT cancelada_em FROM ${mov.tabela} WHERE id = ? AND conta_id = ?`).bind(id, conta.id).first();
+  if (!reg) throw new ErroUsuario(`${mov.nome[0].toUpperCase()}${mov.nome.slice(1)} não encontrada.`, 404);
+  const jaCancelada = new ErroUsuario(`Essa ${mov.nome} já foi cancelada.`, 409);
+  if (reg.cancelada_em) throw jaCancelada;
+
+  const { results: itens } = await env.DB.prepare(
+    `SELECT item_id, nome, unidade, quantidade FROM ${mov.itens} WHERE ${mov.chave} = ? AND item_id IS NOT NULL`
+  ).bind(id).all();
+  const desfazer = -mov.sinal;
+  if (desfazer < 0) {
+    // Tirar do estoque: não pode deixar negativo (a mercadoria já foi vendida).
+    const { results: atuais } = await env.DB.prepare(`SELECT id, quantidade FROM itens WHERE conta_id = ?`).bind(conta.id).all();
+    const qtd = new Map(atuais.map((p) => [p.id, p.quantidade]));
+    const falta = itens.find((i) => qtd.has(i.item_id) && qtd.get(i.item_id) < i.quantidade);
+    if (falta) throw new ErroUsuario(semEstoqueParaCancelar(falta, qtd.get(falta.item_id)), 409);
+  }
+  const ainda = `AND EXISTS (SELECT 1 FROM ${mov.tabela} WHERE id = ? AND conta_id = ? AND cancelada_em IS NULL)`;
+  const agora = new Date().toISOString();
+  let res;
+  try {
+    res = await env.DB.batch([
+      ...itens.map((i) => env.DB.prepare(`${SOMAR} ${ainda} RETURNING ${COLUNAS}`)
+        .bind(desfazer * i.quantidade, i.item_id, conta.id, id, conta.id)),
+      env.DB.prepare(`UPDATE ${mov.tabela} SET cancelada_em = ? WHERE id = ? AND conta_id = ? AND cancelada_em IS NULL`)
+        .bind(agora, id, conta.id),
+    ]);
+  } catch (e) {
+    if (!String(e.message).includes("CHECK")) throw e;
+    throw new ErroUsuario("Não dá para cancelar: parte dessa mercadoria já foi vendida.", 409);
+  }
+  if (!res.at(-1).meta.changes) throw jaCancelada;
+  const produtos = res.slice(0, -1).flatMap((r) => r.results);
+  return json({ [mov.nomeCampo]: { id, cancelada_em: agora }, produtos });
+}
+
+function semEstoqueParaCancelar(item, tem) {
+  return `Não dá para cancelar: ${item.nome} só tem ${numero(tem)} ${item.unidade} no estoque ` +
+    `e a entrada foi de ${numero(item.quantidade)}. Parte já foi vendida.`;
+}
+
+function lerData(v) {
+  const d = new Date(v ?? "");
+  if (!v || Number.isNaN(d.getTime())) throw new ErroUsuario("Período inválido.");
+  return d.toISOString();
+}
+
+function numero(n) {
+  return n.toLocaleString("pt-BR", { maximumFractionDigits: 3, useGrouping: false });
 }
 
 /* ---------- Validação ---------- */
