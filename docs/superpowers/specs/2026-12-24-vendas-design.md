@@ -16,6 +16,13 @@ foi cadastrado, e desconta do estoque. No fim do dia: "R$ 100 no dinheiro, 15 no
   Finalizar baixa o estoque na hora; Avisos e lista do WhatsApp continuam iguais.
 - Aba **Vendas**: total do dia, total por forma de pagamento, lista das vendas
   (horário, itens, total). Navegar para dias anteriores.
+- **Receber mercadoria (entrada bipada)**: na aba Estoque, botão "Receber mercadoria".
+  Bipa (ou busca) cada produto que chegou, ajusta a quantidade ("50 paçocas") e confirma;
+  o estoque sobe na hora. Cada entrada fica registrada (data, hora, itens, quantidades) e
+  aparece em "Últimas entradas". Pedido do Gabriel: tudo que entra e tudo que sai é bipado,
+  para o estoque fechar sozinho (entrou 50, vendeu 10, ficou 40).
+  Cancelar uma entrada tira do estoque de novo, e é recusado se o estoque ficaria negativo.
+  O +/−, a contagem exata e o "Comprei" dos Avisos continuam existindo.
 - **Cancelar venda**: devolve o estoque; a venda fica marcada "cancelada", nunca apagada,
   e não entra nos totais.
 
@@ -29,7 +36,8 @@ foi cadastrado, e desconta do estoque. No fim do dia: "R$ 100 no dinheiro, 15 no
 
 - **Leitor de código de barras**: o leitor USB/Bluetooth funciona como um teclado
   (digita o código e aperta Enter). A aba Vender tem um campo sempre focado
-  "Bipe ou busque"; Enter com código cadastrado adiciona 1 un do produto à venda.
+  "Bipe ou busque"; Enter com código cadastrado adiciona 1 un do produto à venda (ou à entrada, na tela
+  Receber mercadoria, que usa o mesmo campo).
   Funciona no computador, Android e iPhone.
 - **Câmera**: botão de câmera onde o navegador tem leitor de código embutido
   (Chrome no Android, Chrome no computador). No iPhone o botão não aparece
@@ -67,6 +75,8 @@ foi cadastrado, e desconta do estoque. No fim do dia: "R$ 100 no dinheiro, 15 no
   índice único `(conta_id, codigo)`.
 - `vendas(id, conta_id, criada_em, pagamento, total_centavos, cancelada_em NULL)`
 - `venda_itens(id, venda_id, item_id NULL, nome, unidade, quantidade, preco_centavos)`
+- `entradas(id, conta_id, criada_em, cancelada_em NULL)`
+- `entrada_itens(id, entrada_id, item_id NULL, nome, unidade, quantidade)`
 
 ## Para quem construir decidir
 
