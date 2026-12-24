@@ -40,7 +40,11 @@ foi cadastrado, e desconta do estoque. No fim do dia: "R$ 100 no dinheiro, 15 no
 - **Código não cadastrado**: mostra "Código não cadastrado" e oferece ligar o código
   a um produto existente ou criar um produto novo com ele.
 - **Produto sem preço** não pode ser vendido; aparece com "Definir preço".
-- **Venda maior que o estoque** é registrada mesmo assim; o estoque fica em 0.
+- **Venda maior que o estoque é bloqueada** (decisão do Gabriel: "como vou vender 10 balas se só tenho 8?").
+  O servidor recusa a venda inteira se algum item passar do estoque, conferindo dentro da
+  mesma transação (duas vendas ao mesmo tempo não podem passar juntas). A tela mostra
+  "Bala: só tem 8 no estoque" com **Corrigir estoque** (abre a contagem exata) e
+  **Vender só 8** (reduz a quantidade na venda).
 - **Dinheiro em centavos inteiros** no banco (evita erro de arredondamento).
 - **Histórico estável**: cada item da venda guarda nome, unidade e preço do momento;
   editar ou remover o produto depois não muda vendas antigas.
