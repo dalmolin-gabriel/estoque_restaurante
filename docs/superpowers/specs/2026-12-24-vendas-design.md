@@ -81,3 +81,17 @@ foi cadastrado, e desconta do estoque. No fim do dia: "R$ 100 no dinheiro, 15 no
 ## Para quem construir decidir
 
 Layout exato das abas no celular, textos de ajuda, formato da lista de vendas.
+
+## Adendo (24/12): estoque só muda por venda, compra ou perda
+
+Pedido do Gabriel: "como é que eu vou tirar do estoque um negócio que eu não vendi? Não quero que dê
+para fazer manual." Decisões:
+
+- Estoque vira só leitura: saem o −/+, a contagem exata e o "Comprei" direto. A API recusa
+  `PATCH quantidade` (400) e o `/ajuste` deixa de existir. Produto criado com quantidade > 0 sempre
+  registra a compra junto.
+- **Perda** (aprovada pelo Gabriel): bipa o produto, quantidade e motivo (`venceu`, `quebrou`, `sumiu`,
+  `consumo`). Tira do estoque, não deixa tirar mais do que tem, fica registrada com hora e motivo,
+  aparece no relatório do dia e pode ser cancelada (o estoque volta). Botão "Registrar perda" no Estoque.
+- "Comprei" nos Avisos abre o Comprar com o produto na lista. Na venda maior que o estoque,
+  "Corrigir estoque" vira "Registrar compra".
