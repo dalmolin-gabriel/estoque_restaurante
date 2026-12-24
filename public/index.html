@@ -125,11 +125,67 @@ dialog h2 { margin-bottom: 4px; }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 500; max-width: calc(100vw - 32px); z-index: 5; }
 
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-.tabs button { background: none; border: 0; padding: 12px 4px 14px; font-weight: 600; color: var(--muted); position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.tabs button { background: none; border: 0; padding: 12px 2px 14px; font-weight: 600; font-size: .82rem; color: var(--muted); position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; }
 .tabs button[aria-selected="true"] { color: var(--accent); }
 .tabs button[aria-selected="true"]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; background: var(--accent); border-radius: 0 0 3px 3px; }
 .tabs .count { position: absolute; top: 6px; left: calc(50% + 18px); background: var(--crit); color: #fff; font-size: .72rem; border-radius: 999px; padding: 1px 6px; font-variant-numeric: tabular-nums; }
+/* Vender / receber: campo do leitor de código de barras, lista da venda e total */
+.bip { display: flex; gap: 8px; }
+.bip input { flex: 1; min-width: 0; background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; min-height: 52px; font-size: 1.05rem; }
+.bip input:focus { border-color: var(--accent); }
+.cam { flex-shrink: 0; width: 52px; min-height: 52px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--accent); display: grid; place-items: center; }
+.cam svg, .icone svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.resultados { display: flex; flex-direction: column; margin-top: 6px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.resultados button { display: flex; justify-content: space-between; gap: 10px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px; min-height: 48px; }
+.resultados button:last-child { border-bottom: 0; }
+.resultados .meta { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.carrinho { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 14px; }
+.linha { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.linha .name { font-weight: 600; overflow-wrap: anywhere; }
+.linha .meta { color: var(--muted); font-size: .85rem; }
+.linha .falta { color: var(--crit); font-weight: 600; }
+.linha .qty input { width: 4.2em; text-align: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 4px; min-height: 44px; font-variant-numeric: tabular-nums; }
+.linha .qty input.ruim { border-color: var(--crit); }
+.linha .subtotal { grid-column: 1 / -1; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .92rem; margin-top: -2px; }
+.carrinho .hint { padding: 18px 0; text-align: center; }
+.fechar { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.total { display: flex; justify-content: space-between; align-items: baseline; }
+.total strong { font-family: var(--font-display); font-size: 2.1rem; font-variant-numeric: tabular-nums; }
+.pags { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pags button { min-height: 48px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 600; font-size: .92rem; padding: 6px 2px; }
+.pags button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.largo { width: 100%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.voltar { display: block; margin-bottom: 12px; }
+
+/* Relatório de vendas */
+.dia { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; margin-bottom: 12px; }
+.dia button { min-height: 48px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); font-size: 1.4rem; }
+.dia button:disabled { opacity: .35; }
+.dia strong { text-align: center; font-size: 1.1rem; }
+.resumo { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+.resumo .tot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.resumo .tot strong { font-family: var(--font-display); font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.resumo .formas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.resumo .formas div { display: flex; justify-content: space-between; gap: 8px; }
+.resumo .formas span, .resumo small { color: var(--muted); }
+.resumo .formas strong { font-variant-numeric: tabular-nums; }
+.venda { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 0; min-height: 56px; }
+.venda .hora { font-variant-numeric: tabular-nums; color: var(--muted); }
+.venda .desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.venda .valor { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.venda .valor small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+.venda.cancelada .desc, .venda.cancelada .valor { text-decoration: line-through; color: var(--muted); }
+.det { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.det div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.det span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entrada { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.entrada .meta { color: var(--muted); font-size: .88rem; }
+.entrada.cancelada .itens { text-decoration: line-through; color: var(--muted); }
+.entrada button { min-height: 40px; padding: 6px 10px; }
+h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
+#camVideo { width: 100%; border-radius: 10px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
+
 .tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 </head>
@@ -198,6 +254,10 @@ dialog h2 { margin-bottom: 4px; }
     <p class="offline" id="offline" hidden>Sem conexão. As alterações não estão sendo salvas.</p>
 
     <div id="v-estoque">
+      <button type="button" class="btn ghost largo" id="irReceber">
+        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-codigo"/></svg></span>
+        Receber mercadoria
+      </button>
       <div class="field search">
         <label for="busca" class="hint">Buscar produto</label>
         <input id="busca" type="search" placeholder="Ex.: ovos">
@@ -210,6 +270,54 @@ dialog h2 { margin-bottom: 4px; }
         <p id="instalarTexto">Abra como um app, direto da tela inicial.</p>
         <button type="button" class="btn ghost" id="instalarBtn" hidden>Instalar app</button>
       </div>
+    </div>
+
+    <div id="v-vender" hidden>
+      <label for="vBip" class="hint">Bipe o código de barras ou busque pelo nome</label>
+      <div class="bip">
+        <input id="vBip" autocomplete="off" enterkeyhint="done" placeholder="Bipe ou busque...">
+        <button type="button" class="cam" id="vCam" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
+      </div>
+      <div class="resultados" id="vRes" hidden></div>
+      <div class="carrinho" id="vLinhas"></div>
+      <div class="fechar">
+        <div class="total"><span>Total</span><strong id="vTotal">R$ 0,00</strong></div>
+        <div class="pags" id="vPags" role="group" aria-label="Forma de pagamento">
+          <button type="button" data-pag="dinheiro" aria-pressed="false">Dinheiro</button>
+          <button type="button" data-pag="pix" aria-pressed="false">Pix</button>
+          <button type="button" data-pag="debito" aria-pressed="false">Débito</button>
+          <button type="button" data-pag="credito" aria-pressed="false">Crédito</button>
+        </div>
+        <p class="err" id="vErr" role="alert"></p>
+        <button type="button" class="btn" id="vFinalizar">Finalizar venda</button>
+      </div>
+    </div>
+
+    <div id="v-vendas" hidden>
+      <div class="dia">
+        <button type="button" id="vdAnt" aria-label="Dia anterior">‹</button>
+        <strong id="vdDia"></strong>
+        <button type="button" id="vdProx" aria-label="Próximo dia">›</button>
+      </div>
+      <div class="resumo" id="vdResumo"></div>
+      <div id="vdLista"></div>
+    </div>
+
+    <div id="v-receber" hidden>
+      <button type="button" class="link voltar" id="rVoltar">‹ Voltar ao estoque</button>
+      <label for="rBip" class="hint">Bipe cada produto que chegou ou busque pelo nome</label>
+      <div class="bip">
+        <input id="rBip" autocomplete="off" enterkeyhint="done" placeholder="Bipe ou busque...">
+        <button type="button" class="cam" id="rCam" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
+      </div>
+      <div class="resultados" id="rRes" hidden></div>
+      <div class="carrinho" id="rLinhas"></div>
+      <div class="fechar">
+        <p class="err" id="rErr" role="alert"></p>
+        <button type="button" class="btn" id="rConfirmar">Confirmar entrada</button>
+      </div>
+      <h3>Últimas entradas</h3>
+      <div id="rEntradas"></div>
     </div>
 
     <div id="v-avisos" hidden>
@@ -246,6 +354,18 @@ dialog h2 { margin-bottom: 4px; }
           <input id="aCompra" type="text" inputmode="decimal" placeholder="Ex.: 10">
         </div>
         <p class="hint">É o que vai na lista de compras. Se deixar em branco, dá para definir depois em Avisos.</p>
+        <div class="field">
+          <label for="aPreco">Preço de venda (R$) <span class="opcional">(opcional)</span></label>
+          <input id="aPreco" type="text" inputmode="decimal" placeholder="Ex.: 3,50">
+        </div>
+        <div class="field">
+          <label for="aCodigo">Código de barras <span class="opcional">(opcional)</span></label>
+          <div class="bip">
+            <input id="aCodigo" class="codigo" autocomplete="off" placeholder="Bipe a embalagem">
+            <button type="button" class="cam" data-alvo="aCodigo" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
+          </div>
+        </div>
+        <p class="hint">Com preço e código, é só bipar o produto para vender ou receber.</p>
         <p class="err" id="addErr" role="alert"></p>
         <button class="btn" type="submit">Adicionar produto</button>
       </form>
@@ -256,6 +376,12 @@ dialog h2 { margin-bottom: 4px; }
 <nav class="tabs" id="tabs" role="tablist" hidden>
   <button type="button" role="tab" data-v="estoque" aria-selected="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Estoque
+  </button>
+  <button type="button" role="tab" data-v="vender" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-codigo"/></svg>Vender
+  </button>
+  <button type="button" role="tab" data-v="vendas" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Vendas
   </button>
   <button type="button" role="tab" data-v="avisos" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>Avisos<span class="count" id="count" hidden></span>
@@ -294,6 +420,17 @@ dialog h2 { margin-bottom: 4px; }
       <label for="eCompra">Quanto comprar <span class="opcional">(opcional)</span></label>
       <input id="eCompra" type="text" inputmode="decimal" placeholder="Em branco = sem quantidade">
     </div>
+    <div class="field">
+      <label for="ePreco">Preço de venda (R$) <span class="opcional">(opcional)</span></label>
+      <input id="ePreco" type="text" inputmode="decimal" placeholder="Ex.: 3,50">
+    </div>
+    <div class="field">
+      <label for="eCodigo">Código de barras <span class="opcional">(opcional)</span></label>
+      <div class="bip">
+        <input id="eCodigo" class="codigo" autocomplete="off" placeholder="Bipe a embalagem">
+        <button type="button" class="cam" data-alvo="eCodigo" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
+      </div>
+    </div>
     <p class="err" id="editErr" role="alert"></p>
     <div class="actions">
       <button class="btn ghost" type="button" data-fechar>Cancelar</button>
@@ -304,6 +441,8 @@ dialog h2 { margin-bottom: 4px; }
 </dialog>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icone-codigo" viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/></symbol>
+  <symbol id="icone-cam" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></symbol>
   <symbol id="icone-zap" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.3z"/></symbol>
 </svg>
 
@@ -352,6 +491,65 @@ dialog h2 { margin-bottom: 4px; }
       <button class="btn" type="submit">Somar ao estoque</button>
     </div>
   </form>
+</dialog>
+
+<!-- Produto sem preço (na hora de vender) -->
+<dialog id="dlgPreco">
+  <form class="form" id="precoForm" method="dialog">
+    <div><h2 id="precoTitulo"></h2><p class="sub">Esse produto ainda não tem preço. Coloque o preço para vender.</p></div>
+    <div class="field"><label for="precoValor">Preço de venda (R$)</label><input id="precoValor" type="text" inputmode="decimal" placeholder="Ex.: 3,50"></div>
+    <p class="err" id="precoErr" role="alert"></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+      <button class="btn" type="submit">Salvar e vender</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Código de barras que ninguém cadastrou -->
+<dialog id="dlgCodigo">
+  <div class="form">
+    <div><h2>Código não cadastrado</h2><p class="sub">O código <strong id="codNumero"></strong> não está em nenhum produto.</p></div>
+    <button class="btn" type="button" id="codCriar">Criar produto com esse código</button>
+    <div class="field">
+      <label for="codBusca">Ou ligue a um produto que já existe</label>
+      <input id="codBusca" type="search" autocomplete="off" placeholder="Buscar produto">
+    </div>
+    <div class="resultados" id="codRes"></div>
+    <p class="err" id="codErr" role="alert"></p>
+    <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+  </div>
+</dialog>
+
+<!-- Falta no estoque -->
+<dialog id="dlgFalta">
+  <div class="form">
+    <div><h2>Falta no estoque</h2><p class="sub" id="faltaTexto"></p></div>
+    <button class="btn" type="button" id="faltaCorrigir">Corrigir estoque</button>
+    <button class="btn ghost" type="button" id="faltaReduzir"></button>
+    <button class="btn ghost" type="button" data-fechar>Voltar</button>
+  </div>
+</dialog>
+
+<!-- Detalhe de uma venda -->
+<dialog id="dlgVenda">
+  <div class="form">
+    <div><h2 id="vendaTitulo"></h2><p class="sub" id="vendaSub"></p></div>
+    <div class="det" id="vendaItens"></div>
+    <p class="err" id="vendaErr" role="alert"></p>
+    <button class="btn danger" type="button" id="vendaCancelar">Cancelar venda</button>
+    <button class="btn ghost" type="button" data-fechar>Fechar</button>
+  </div>
+</dialog>
+
+<!-- Câmera -->
+<dialog id="dlgCam">
+  <div class="form">
+    <div><h2>Ler código de barras</h2><p class="sub">Aponte a câmera para o código.</p></div>
+    <video id="camVideo" playsinline muted></video>
+    <p class="err" id="camErr" role="alert"></p>
+    <button class="btn ghost" type="button" data-fechar>Cancelar</button>
+  </div>
 </dialog>
 
 <!-- Trocar senha -->
@@ -403,7 +601,7 @@ async function api(caminho, opcoes = {}) {
   $("offline").hidden = true;
   const dados = await r.json().catch(() => ({}));
   if (r.status === 401 && caminho !== "login") { mostrarLogin(); throw new Error(dados.erro || "Entre com seu e-mail e senha."); }
-  if (!r.ok) throw new Error(dados.erro || "Algo deu errado. Tente de novo.");
+  if (!r.ok) throw Object.assign(new Error(dados.erro || "Algo deu errado. Tente de novo."), { dados });
   return dados;
 }
 
@@ -487,7 +685,7 @@ $("senhaForm").addEventListener("submit", (e) => {
 });
 
 /* ---------- Abas ---------- */
-const TITULOS = { estoque: "Estoque", avisos: "Avisos", add: "Novo produto" };
+const TITULOS = { estoque: "Estoque", vender: "Vender", vendas: "Vendas", avisos: "Avisos", add: "Novo produto", receber: "Receber mercadoria" };
 function mostrar(v) {
   aba = v;
   for (const k of Object.keys(TITULOS)) $("v-" + k).hidden = k !== v;
@@ -495,6 +693,10 @@ function mostrar(v) {
   $("viewTitle").textContent = TITULOS[v];
   render();
   window.scrollTo(0, 0);
+  if (v === "vendas") carregarVendas();
+  if (v === "receber") carregarEntradas();
+  // No computador o campo do leitor já fica pronto; no celular, o teclado só abre se tocar nele.
+  if ((v === "vender" || v === "receber") && matchMedia("(pointer: fine)").matches) $(v === "vender" ? "vBip" : "rBip").focus();
 }
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => mostrar(b.dataset.v)));
 
@@ -507,7 +709,11 @@ function render() {
   $("viewSub").textContent =
     aba === "estoque" ? `${produtos.length} ${produtos.length === 1 ? "produto cadastrado" : "produtos cadastrados"}` :
     aba === "avisos" ? (baixos.length ? `${baixos.length} ${baixos.length === 1 ? "produto precisa" : "produtos precisam"} ser comprados` : "") :
+    aba === "vender" ? "Bipe os produtos, escolha o pagamento e finalize." :
+    aba === "vendas" ? "Quanto vendeu e como foi pago." :
+    aba === "receber" ? "O que chegou entra no estoque." :
     "Cadastre um produto e o mínimo para aviso.";
+  venda.render(); recebimento.render();
 
   const q = $("busca").value.trim().toLowerCase();
   const lista = produtos.filter((p) => p.nome.toLowerCase().includes(q));
@@ -517,7 +723,7 @@ function render() {
     return `<div class="item ${st}" data-id="${p.id}">
       <button type="button" class="info" data-a="editar">
         <div class="name">${esc(p.nome)}</div>
-        <div class="meta">mín. ${fmt(p.minimo)} ${esc(p.unidade)} ${pill}</div>
+        <div class="meta">mín. ${fmt(p.minimo)} ${esc(p.unidade)}${p.preco_centavos !== null ? ` · ${reais(p.preco_centavos)}` : ""} ${pill}</div>
       </button>
       <div class="qty">
         <button type="button" class="step" data-a="menos" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
@@ -640,6 +846,7 @@ $("lista").addEventListener("click", async (e) => {
     atual = p;
     $("eNome").value = p.nome; $("eUn").value = p.unidade; $("eMin").value = fmt(p.minimo);
     $("eCompra").value = p.comprar ? fmt(p.comprar) : "";
+    $("ePreco").value = precoTexto(p.preco_centavos); $("eCodigo").value = p.codigo ?? "";
     $("editErr").textContent = ""; $("eRemover").dataset.confirmar = ""; $("eRemover").textContent = "Remover produto";
     abrir("dlgEdit", "eNome");
   }
@@ -715,7 +922,9 @@ $("editForm").addEventListener("submit", (e) => {
     const minimo = num($("eMin").value);
     if (!(minimo >= 0)) throw new Error("O mínimo precisa ser um número de 0 para cima.");
     const comprar = lerComprar($("eCompra").value);
-    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { nome: $("eNome").value, unidade: $("eUn").value, minimo, comprar } })).produto);
+    const preco_centavos = lerPreco($("ePreco").value);
+    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH",
+      body: { nome: $("eNome").value, unidade: $("eUn").value, minimo, comprar, preco_centavos, codigo: $("eCodigo").value } })).produto);
     render(); toast("Produto atualizado");
   });
 });
@@ -750,8 +959,10 @@ $("addForm").addEventListener("submit", async (e) => {
     if (!nome) throw new Error("Escreva o nome do produto.");
     if (!(quantidade >= 0) || !(minimo >= 0)) throw new Error("Quantidade e mínimo precisam ser números de 0 para cima.");
     const comprar = lerComprar($("aCompra").value);
+    const preco_centavos = lerPreco($("aPreco").value);
     btn.disabled = true;
-    const { produto } = await api("produtos", { method: "POST", body: { nome, unidade: $("aUn").value, quantidade, minimo, comprar } });
+    const { produto } = await api("produtos", { method: "POST",
+      body: { nome, unidade: $("aUn").value, quantidade, minimo, comprar, preco_centavos, codigo: $("aCodigo").value } });
     atualizarLocal(produto);
     $("addErr").textContent = "";
     e.target.reset(); $("aQtd").value = 0; $("aMin").value = 5;
@@ -760,6 +971,389 @@ $("addForm").addEventListener("submit", async (e) => {
   } catch (err) { $("addErr").textContent = err.message; }
   finally { btn.disabled = false; }
 });
+
+/* ---------- Dinheiro ---------- */
+const reais = (c) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const precoTexto = (c) => (c === null || c === undefined ? "" : (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, useGrouping: false }));
+// "3,50", "3.50" ou "R$ 3,50" viram 350 centavos. Em branco = sem preço.
+function lerPreco(texto) {
+  const t = texto.replace(/^\s*R\$\s*/i, "");
+  if (!t.trim()) return null;
+  const v = num(t);
+  if (!(v >= 0)) throw new Error("Preço inválido. Exemplo: 3,50");
+  return Math.round(v * 100);
+}
+const PAGAMENTOS = { dinheiro: "Dinheiro", pix: "Pix", debito: "Débito", credito: "Crédito" };
+
+/* ---------- Lista de bipagem (usada para vender e para receber mercadoria) ---------- */
+// O leitor de código de barras funciona como um teclado: digita o código e aperta Enter.
+function buscarProdutos(texto) {
+  const t = texto.trim().toLowerCase();
+  if (!t) return [];
+  return produtos.filter((p) => p.nome.toLowerCase().includes(t) || (p.codigo && p.codigo.toLowerCase().includes(t))).slice(0, 8);
+}
+
+function criarLista(pre, modo) {
+  const lista = { linhas: new Map(), modo };
+  const bip = $(pre + "Bip"), res = $(pre + "Res"), box = $(pre + "Linhas");
+  const vendendo = modo === "venda";
+
+  lista.itens = () => [...lista.linhas].map(([id, q]) => ({ p: produtos.find((x) => x.id === id), q })).filter((x) => x.p);
+  lista.total = () => lista.itens().reduce((t, { p, q }) => t + (q > 0 ? Math.round(q * (p.preco_centavos ?? 0)) : 0), 0);
+  lista.invalida = () => lista.itens().some(({ q }) => !(q > 0));
+  lista.faltas = () => (vendendo ? lista.itens().filter(({ p, q }) => q > p.quantidade) : []);
+  lista.limpar = () => { lista.linhas.clear(); lista.render(); };
+
+  lista.add = (p, q = 1) => {
+    if (vendendo && p.preco_centavos === null) { pedirPreco(p, () => lista.add(p, q)); return; }
+    const antes = lista.linhas.get(p.id) ?? 0;
+    lista.linhas.delete(p.id); // o último bipado vai para o topo
+    lista.linhas = new Map([[p.id, Math.round(((antes > 0 ? antes : 0) + q) * 1000) / 1000], ...lista.linhas]);
+    lista.render();
+    toast(`${p.nome}: ${fmt(lista.linhas.get(p.id))} ${p.unidade}`);
+  };
+
+  lista.render = () => {
+    if (box.contains(document.activeElement)) { lista.totais(); return; } // não atrapalhar quem está digitando
+    const itens = lista.itens();
+    box.innerHTML = itens.length ? itens.map(({ p, q }) => {
+      const falta = vendendo && q > p.quantidade;
+      return `<div class="linha" data-id="${p.id}">
+        <div style="min-width:0">
+          <div class="name">${esc(p.nome)}</div>
+          <div class="meta">${vendendo ? `${reais(p.preco_centavos)} / ${esc(p.unidade)} · ` : ""}${falta
+            ? `<span class="falta">só tem ${fmt(p.quantidade)} no estoque</span>` : `estoque: ${fmt(p.quantidade)} ${esc(p.unidade)}`}</div>
+        </div>
+        <div class="qty">
+          <button type="button" class="step" data-a="menos" aria-label="Tirar 1 de ${esc(p.nome)}">−</button>
+          <input type="text" inputmode="decimal" value="${fmt(q)}" aria-label="Quantidade de ${esc(p.nome)}">
+          <button type="button" class="step" data-a="mais" aria-label="Somar 1 em ${esc(p.nome)}">+</button>
+        </div>
+        ${vendendo ? `<div class="subtotal">${reais(Math.round(q * p.preco_centavos))}</div>` : ""}
+      </div>`;
+    }).join("") : `<p class="hint">${vendendo ? "Nenhum produto na venda ainda." : "Nenhum produto ainda."}</p>`;
+    lista.totais();
+  };
+
+  lista.totais = () => {
+    if (!vendendo) return;
+    $("vTotal").textContent = reais(lista.total());
+    for (const el of box.querySelectorAll(".linha")) {
+      const id = Number(el.dataset.id), q = lista.linhas.get(id), p = produtos.find((x) => x.id === id);
+      if (p) el.querySelector(".subtotal").textContent = q > 0 ? reais(Math.round(q * p.preco_centavos)) : "—";
+    }
+  };
+
+  function limparBusca() { bip.value = ""; res.hidden = true; res.innerHTML = ""; }
+  function mostrarResultados() {
+    const achados = buscarProdutos(bip.value);
+    res.hidden = !bip.value.trim();
+    res.innerHTML = achados.length ? achados.map((p) => `<button type="button" data-id="${p.id}">
+        <span>${esc(p.nome)}</span><span class="meta">${vendendo && p.preco_centavos !== null ? reais(p.preco_centavos) + " · " : ""}${fmt(p.quantidade)} ${esc(p.unidade)}</span>
+      </button>`).join("") : `<p class="hint" style="padding:12px">Nenhum produto com esse nome ou código.</p>`;
+  }
+  lista.processar = (texto) => {
+    const t = texto.trim();
+    if (!t) return;
+    const porCodigo = produtos.find((p) => p.codigo === t);
+    if (porCodigo) { limparBusca(); lista.add(porCodigo); return; }
+    if (/^\d{6,}$/.test(t)) { limparBusca(); codigoDesconhecido(t, lista); return; }
+    const achados = buscarProdutos(t);
+    if (achados.length === 1) { limparBusca(); lista.add(achados[0]); return; }
+    mostrarResultados();
+  };
+
+  bip.addEventListener("input", mostrarResultados);
+  bip.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); lista.processar(bip.value); } });
+  res.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-id]"); if (!b) return;
+    const p = produtos.find((x) => x.id === Number(b.dataset.id));
+    limparBusca(); if (p) lista.add(p);
+    if (matchMedia("(pointer: fine)").matches) bip.focus();
+  });
+  $(pre + "Cam").addEventListener("click", () => lerCamera((codigo) => lista.processar(codigo)));
+
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-a]"); if (!b) return;
+    const id = Number(b.closest(".linha").dataset.id);
+    const q = lista.linhas.get(id) ?? 0;
+    const novo = b.dataset.a === "mais" ? Math.floor(q) + 1 : Math.ceil(q) - 1;
+    if (novo <= 0) lista.linhas.delete(id); else lista.linhas.set(id, novo);
+    lista.render();
+  });
+  box.addEventListener("input", (e) => {
+    const linha = e.target.closest(".linha"); if (!linha) return;
+    const v = num(e.target.value);
+    e.target.classList.toggle("ruim", !(v > 0));
+    lista.linhas.set(Number(linha.dataset.id), v > 0 ? Math.round(v * 1000) / 1000 : NaN);
+    lista.totais();
+  });
+  box.addEventListener("focusout", (e) => { if (e.target.matches("input")) setTimeout(() => lista.render()); });
+  return lista;
+}
+
+const venda = criarLista("v", "venda");
+const recebimento = criarLista("r", "entrada");
+
+// Com um leitor ligado no computador ou no celular, o bipe vai para o campo certo
+// mesmo que ninguém tenha tocado nele antes.
+document.addEventListener("keydown", (e) => {
+  if (aba !== "vender" && aba !== "receber") return;
+  if (document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  if (e.target.closest("input, select, textarea")) return;
+  $(aba === "vender" ? "vBip" : "rBip").focus();
+});
+
+/* ---------- Vender ---------- */
+let pagamento = null;
+$("vPags").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-pag]"); if (!b) return;
+  pagamento = b.dataset.pag;
+  $("vPags").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  $("vErr").textContent = "";
+});
+
+$("vFinalizar").addEventListener("click", async () => {
+  const btn = $("vFinalizar");
+  $("vErr").textContent = "";
+  const itens = venda.itens();
+  if (!itens.length) { $("vErr").textContent = "Bipe ou busque pelo menos um produto."; return; }
+  if (venda.invalida()) { $("vErr").textContent = "Confira as quantidades: precisam ser maiores que 0."; return; }
+  const falta = venda.faltas()[0];
+  if (falta) { mostrarFalta(falta.p, falta.q); return; }
+  if (!pagamento) { $("vErr").textContent = "Escolha a forma de pagamento."; return; }
+  btn.disabled = true;
+  try {
+    const r = await api("vendas", { method: "POST", body: { pagamento, itens: itens.map(({ p, q }) => ({ id: p.id, quantidade: q })) } });
+    r.produtos.forEach(atualizarLocal);
+    toast(`Venda registrada: ${reais(r.venda.total_centavos)} no ${PAGAMENTOS[r.venda.pagamento]}`);
+    venda.limpar();
+    pagamento = null;
+    $("vPags").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+    render();
+  } catch (err) {
+    const f = err.dados?.faltando?.[0];
+    if (f) {
+      await carregar().catch(() => {});
+      const p = produtos.find((x) => x.id === f.id);
+      if (p) { mostrarFalta(p, f.pede); return; }
+    }
+    $("vErr").textContent = err.message;
+  } finally { btn.disabled = false; }
+});
+
+// Venda maior que o estoque: corrigir a contagem ou vender só o que tem.
+let faltaAtual = null;
+function mostrarFalta(p, q) {
+  faltaAtual = p;
+  $("faltaTexto").textContent = `${p.nome}: só tem ${fmt(p.quantidade)} ${p.unidade} no estoque (a venda pede ${fmt(q)}).`;
+  $("faltaReduzir").textContent = p.quantidade > 0 ? `Vender só ${fmt(p.quantidade)}` : "Tirar da venda";
+  $("dlgFalta").showModal();
+}
+$("faltaReduzir").addEventListener("click", () => {
+  if (faltaAtual.quantidade > 0) venda.linhas.set(faltaAtual.id, faltaAtual.quantidade); else venda.linhas.delete(faltaAtual.id);
+  $("dlgFalta").close(); venda.render();
+});
+$("faltaCorrigir").addEventListener("click", () => {
+  const p = faltaAtual;
+  $("dlgFalta").close();
+  atual = p;
+  $("qtdTitulo").textContent = p.nome;
+  $("qtdLabel").textContent = `Quantidade (${p.unidade})`;
+  $("qtdValor").value = fmt(p.quantidade); $("qtdErr").textContent = "";
+  abrir("dlgQtd", "qtdValor");
+});
+
+// Produto sem preço: pede o preço na hora e segue com a venda.
+let depoisDoPreco = null;
+function pedirPreco(p, depois) {
+  atual = p; depoisDoPreco = depois;
+  $("precoTitulo").textContent = p.nome; $("precoValor").value = ""; $("precoErr").textContent = "";
+  abrir("dlgPreco", "precoValor");
+}
+$("precoForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviar(e.target, "precoErr", async () => {
+    const preco_centavos = lerPreco($("precoValor").value);
+    if (preco_centavos === null) throw new Error("Digite o preço. Exemplo: 3,50");
+    atualizarLocal((await api(`produtos/${atual.id}`, { method: "PATCH", body: { preco_centavos } })).produto);
+    const depois = depoisDoPreco; depoisDoPreco = null;
+    setTimeout(() => depois?.());
+  });
+});
+
+// Código de barras que não está em nenhum produto: criar um produto ou ligar a um que já existe.
+let codigoNovo = null, listaDoCodigo = null;
+function codigoDesconhecido(codigo, lista) {
+  codigoNovo = codigo; listaDoCodigo = lista;
+  $("codNumero").textContent = codigo; $("codBusca").value = ""; $("codErr").textContent = "";
+  mostrarSemCodigo();
+  $("dlgCodigo").showModal();
+}
+function mostrarSemCodigo() {
+  const t = $("codBusca").value.trim().toLowerCase();
+  const lista = produtos.filter((p) => !t || p.nome.toLowerCase().includes(t)).slice(0, 8);
+  $("codRes").innerHTML = lista.map((p) => `<button type="button" data-id="${p.id}"><span>${esc(p.nome)}</span>
+    <span class="meta">${p.codigo ? "já tem código" : ""}</span></button>`).join("") || `<p class="hint" style="padding:12px">Nenhum produto.</p>`;
+}
+$("codBusca").addEventListener("input", mostrarSemCodigo);
+$("codRes").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  try {
+    const { produto } = await api(`produtos/${b.dataset.id}`, { method: "PATCH", body: { codigo: codigoNovo } });
+    atualizarLocal(produto);
+    $("dlgCodigo").close();
+    toast(`Código ligado a ${produto.nome}`);
+    listaDoCodigo.add(produto);
+  } catch (err) { $("codErr").textContent = err.message; }
+});
+$("codCriar").addEventListener("click", () => {
+  $("dlgCodigo").close();
+  mostrar("add");
+  $("aCodigo").value = codigoNovo;
+  $("aNome").focus();
+});
+
+/* ---------- Receber mercadoria ---------- */
+$("irReceber").addEventListener("click", () => mostrar("receber"));
+$("rVoltar").addEventListener("click", () => mostrar("estoque"));
+$("rConfirmar").addEventListener("click", async () => {
+  const btn = $("rConfirmar");
+  $("rErr").textContent = "";
+  const itens = recebimento.itens();
+  if (!itens.length) { $("rErr").textContent = "Bipe ou busque pelo menos um produto."; return; }
+  if (recebimento.invalida()) { $("rErr").textContent = "Confira as quantidades: precisam ser maiores que 0."; return; }
+  btn.disabled = true;
+  try {
+    const r = await api("entradas", { method: "POST", body: { itens: itens.map(({ p, q }) => ({ id: p.id, quantidade: q })) } });
+    r.produtos.forEach(atualizarLocal);
+    toast(`Entrada registrada: ${itens.length} ${itens.length === 1 ? "produto" : "produtos"}`);
+    recebimento.limpar();
+    render(); carregarEntradas();
+  } catch (err) { $("rErr").textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+
+const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const itensTexto = (itens) => itens.map((i) => `${fmt(i.quantidade)} ${i.unidade} ${i.nome}`).join(", ");
+
+async function carregarEntradas() {
+  try {
+    const { entradas } = await api("entradas");
+    $("rEntradas").innerHTML = entradas.length ? entradas.map((e) => `<div class="entrada ${e.cancelada_em ? "cancelada" : ""}" data-id="${e.id}">
+        <div style="min-width:0"><div class="meta">${quando(e.criada_em)}${e.cancelada_em ? " · cancelada" : ""}</div>
+        <div class="itens">${esc(itensTexto(e.itens))}</div></div>
+        ${e.cancelada_em ? "" : `<button type="button" class="btn ghost">Cancelar</button>`}
+      </div>`).join("") : `<p class="hint">Nenhuma entrada ainda.</p>`;
+  } catch (err) { toast(err.message); }
+}
+$("rEntradas").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = "1"; b.textContent = "Tocar de novo"; return; }
+  b.disabled = true;
+  try {
+    const r = await api(`entradas/${b.closest(".entrada").dataset.id}/cancelar`, { method: "POST" });
+    r.produtos.forEach(atualizarLocal); render();
+    toast("Entrada cancelada. O estoque foi ajustado.");
+  } catch (err) { toast(err.message); }
+  carregarEntradas();
+});
+
+/* ---------- Relatório de vendas ---------- */
+let diaVendas = inicioDoDia(new Date());
+let vendasDoDia = [];
+function inicioDoDia(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function rotuloDia(d) {
+  const hoje = inicioDoDia(new Date());
+  const dias = Math.round((hoje - d) / 864e5);
+  const data = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return dias === 0 ? `Hoje, ${data}` : dias === 1 ? `Ontem, ${data}` : d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+}
+async function carregarVendas() {
+  const de = diaVendas, ate = new Date(de); ate.setDate(ate.getDate() + 1);
+  $("vdDia").textContent = rotuloDia(de);
+  $("vdProx").disabled = ate > new Date();
+  try {
+    const r = await api(`vendas?de=${encodeURIComponent(de.toISOString())}&ate=${encodeURIComponent(ate.toISOString())}`);
+    if (diaVendas !== de) return; // trocou de dia enquanto carregava
+    vendasDoDia = r.vendas;
+    const validas = r.vendas.filter((v) => !v.cancelada_em).length;
+    $("vdResumo").innerHTML = `<div class="tot"><span>Total vendido</span><strong>${reais(r.resumo.total)}</strong>
+        <small>${validas} ${validas === 1 ? "venda" : "vendas"}</small></div>
+      <div class="formas">${Object.entries(PAGAMENTOS).map(([k, nome]) => `<div><span>${nome}</span><strong>${reais(r.resumo[k])}</strong></div>`).join("")}</div>`;
+    $("vdLista").innerHTML = r.vendas.length ? r.vendas.map((v) => `<button type="button" class="venda ${v.cancelada_em ? "cancelada" : ""}" data-id="${v.id}">
+        <span class="hora">${new Date(v.criada_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+        <span class="desc">${esc(itensTexto(v.itens))}</span>
+        <span class="valor">${reais(v.total_centavos)}<small>${v.cancelada_em ? "Cancelada" : PAGAMENTOS[v.pagamento]}</small></span>
+      </button>`).join("") : `<p class="empty">Nenhuma venda nesse dia.</p>`;
+  } catch (err) { toast(err.message); }
+}
+$("vdAnt").addEventListener("click", () => { diaVendas = new Date(diaVendas); diaVendas.setDate(diaVendas.getDate() - 1); carregarVendas(); });
+$("vdProx").addEventListener("click", () => { diaVendas = new Date(diaVendas); diaVendas.setDate(diaVendas.getDate() + 1); carregarVendas(); });
+
+let vendaAberta = null;
+$("vdLista").addEventListener("click", (e) => {
+  const b = e.target.closest(".venda"); if (!b) return;
+  const v = vendasDoDia.find((x) => x.id === b.dataset.id); if (!v) return;
+  vendaAberta = v;
+  $("vendaTitulo").textContent = `Venda das ${new Date(v.criada_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  $("vendaSub").textContent = v.cancelada_em ? `Cancelada · ${reais(v.total_centavos)}` : `${PAGAMENTOS[v.pagamento]} · ${reais(v.total_centavos)}`;
+  $("vendaItens").innerHTML = v.itens.map((i) => `<div><span>${fmt(i.quantidade)} ${esc(i.unidade)} ${esc(i.nome)}</span>
+    <span>${reais(Math.round(i.quantidade * i.preco_centavos))}</span></div>`).join("");
+  $("vendaErr").textContent = "";
+  const c = $("vendaCancelar");
+  c.hidden = !!v.cancelada_em; c.dataset.confirmar = ""; c.textContent = "Cancelar venda";
+  $("dlgVenda").showModal();
+});
+$("vendaCancelar").addEventListener("click", async (e) => {
+  const b = e.currentTarget;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = "1"; b.textContent = "Toque de novo para cancelar (o estoque volta)"; return; }
+  b.disabled = true;
+  try {
+    const r = await api(`vendas/${vendaAberta.id}/cancelar`, { method: "POST" });
+    r.produtos.forEach(atualizarLocal);
+    $("dlgVenda").close(); render(); carregarVendas();
+    toast("Venda cancelada. O estoque voltou.");
+  } catch (err) { $("vendaErr").textContent = err.message; }
+  finally { b.disabled = false; }
+});
+
+/* ---------- Câmera (Chrome no Android e no computador) ---------- */
+const temCamera = "BarcodeDetector" in window && !!navigator.mediaDevices?.getUserMedia;
+document.querySelectorAll(".cam").forEach((b) => (b.hidden = !temCamera));
+let camStream = null, camTimer = null;
+async function lerCamera(depois) {
+  $("camErr").textContent = "";
+  $("dlgCam").showModal();
+  try {
+    const detector = new BarcodeDetector();
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const video = $("camVideo");
+    video.srcObject = camStream;
+    await video.play();
+    const procurar = async () => {
+      if (!camStream) return;
+      try {
+        const achados = await detector.detect(video);
+        if (achados.length) { $("dlgCam").close(); depois(achados[0].rawValue); return; }
+      } catch {}
+      camTimer = setTimeout(procurar, 200);
+    };
+    procurar();
+  } catch {
+    $("camErr").textContent = "Não deu para abrir a câmera. Confira se o navegador tem permissão.";
+  }
+}
+$("dlgCam").addEventListener("close", () => {
+  clearTimeout(camTimer);
+  camStream?.getTracks().forEach((t) => t.stop());
+  camStream = null;
+});
+document.querySelectorAll(".cam[data-alvo]").forEach((b) =>
+  b.addEventListener("click", () => lerCamera((codigo) => { $(b.dataset.alvo).value = codigo; })));
+// O leitor aperta Enter no fim do código: nos campos de cadastro isso não pode enviar o formulário.
+document.querySelectorAll("input.codigo").forEach((i) =>
+  i.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); }));
 
 /* ---------- Instalar como app ---------- */
 // Android/Chrome avisa que dá para instalar; no iPhone só dá pelo menu Compartilhar.

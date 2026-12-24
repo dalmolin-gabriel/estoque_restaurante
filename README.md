@@ -19,18 +19,30 @@ abre a aba **Avisos** para ver o que precisa comprar.
 - **Instala como app** no celular (ícone na tela inicial, abre em tela cheia). No Android aparece o botão
   "Instalar app"; no iPhone, Safari → Compartilhar → "Adicionar à Tela de Início".
 - **Adicionar:** nome, unidade (un, dz, kg, g, L, ml, pct, cx, lata, fardo), quantidade atual e mínimo.
+  Opcional: **preço de venda** e **código de barras** (bipa a embalagem ou lê pela câmera).
+- **Vender:** bipa os produtos com o leitor de código de barras (ou busca pelo nome), ajusta a quantidade,
+  escolhe **Dinheiro, Pix, Débito ou Crédito** e finaliza. O estoque baixa na hora. Venda maior que o
+  estoque é bloqueada, com opção de **corrigir o estoque** ou **vender só o que tem**. O sistema só anota
+  a forma de pagamento: não cobra, não liga na maquininha e não emite nota fiscal.
+- **Receber mercadoria** (botão na aba Estoque): bipa o que chegou e o estoque sobe. Cada entrada fica registrada.
+- **Vendas:** total do dia e quanto entrou em cada forma de pagamento, lista das vendas e dias anteriores.
+- **Cancelar** venda ou entrada errada: o estoque é desfeito e o registro fica marcado como cancelado.
+- **Leitor de código de barras:** qualquer leitor USB ou Bluetooth que funcione como teclado. A câmera do
+  celular funciona no Chrome do Android; no iPhone, use um leitor Bluetooth.
 - Todos veem o mesmo estoque. A lista se atualiza sozinha a cada 30 segundos e quando o app volta para a tela.
 
 ## Como funciona por dentro
 
 - Roda na **Cloudflare**: um Worker (`src/index.js`) atende a API em `/api/*` e entrega a página (`public/index.html`).
-- Os dados ficam no **Cloudflare D1** (banco SQLite). As tabelas (`contas`, `sessoes`, `itens`) são
+- Os dados ficam no **Cloudflare D1** (banco SQLite). As tabelas (`contas`, `sessoes`, `itens`, `vendas`, `venda_itens`, `entradas`, `entrada_itens`) são
   criadas pelo próprio sistema; o mesmo esquema está em `migrations/0001_produtos.sql`.
 - Senhas guardadas só como hash (PBKDF2). A sessão é um código aleatório num cookie `HttpOnly`;
   no banco fica só o hash dele. Sair apaga a sessão.
 - O **+/−** envia "soma 1"/"tira 1" e o banco faz a conta, então duas pessoas mexendo ao mesmo tempo
   não apagam a alteração uma da outra.
 - A sessão dura 30 dias.
+- Venda e entrada são gravadas num lote só do banco (tudo ou nada). O estoque não aceita valor negativo,
+  então duas vendas ao mesmo tempo nunca passam do que tem.
 
 ## Rodar no computador
 
@@ -58,6 +70,7 @@ Pelo painel (Workers & Pages → conectar o repositório do GitHub):
 
 - **Esqueci a senha:** precisa de um serviço de envio de e-mail.
 - **Login separado para cada funcionário.**
+- **Nota fiscal, maquininha e Pix com QR code.**
 
 ## Pasta `prototipo/`
 
