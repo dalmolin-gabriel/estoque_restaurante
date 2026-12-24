@@ -1016,7 +1016,8 @@ function criarLista(pre, modo) {
   };
 
   lista.render = () => {
-    if (box.contains(document.activeElement)) { lista.totais(); return; } // não atrapalhar quem está digitando
+    // Não redesenhar enquanto alguém digita uma quantidade (só o campo de texto; os botões − e + redesenham).
+    if (document.activeElement?.matches("input") && box.contains(document.activeElement)) { lista.totais(); return; }
     const itens = lista.itens();
     box.innerHTML = itens.length ? itens.map(({ p, q }) => {
       const falta = vendendo && q > p.quantidade;
