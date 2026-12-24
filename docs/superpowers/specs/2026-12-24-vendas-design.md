@@ -16,7 +16,7 @@ foi cadastrado, e desconta do estoque. No fim do dia: "R$ 100 no dinheiro, 15 no
   Finalizar baixa o estoque na hora; Avisos e lista do WhatsApp continuam iguais.
 - Aba **Vendas**: total do dia, total por forma de pagamento, lista das vendas
   (horário, itens, total). Navegar para dias anteriores.
-- **Receber mercadoria (entrada bipada)**: na aba Estoque, botão "Receber mercadoria".
+- **Comprar (entrada bipada)**: aba própria ao lado de Vender (pedido do Gabriel, 24/12: "mais didático"); o cadastro de produto virou o botão "Novo produto" no Estoque para a barra continuar com 5 abas.
   Bipa (ou busca) cada produto que chegou, ajusta a quantidade ("50 paçocas") e confirma;
   o estoque sobe na hora. Cada entrada fica registrada (data, hora, itens, quantidades) e
   aparece em "Últimas entradas". Pedido do Gabriel: tudo que entra e tudo que sai é bipado,

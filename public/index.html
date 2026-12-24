@@ -254,9 +254,9 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
     <p class="offline" id="offline" hidden>Sem conexão. As alterações não estão sendo salvas.</p>
 
     <div id="v-estoque">
-      <button type="button" class="btn ghost largo" id="irReceber">
-        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-codigo"/></svg></span>
-        Receber mercadoria
+      <button type="button" class="btn ghost largo" id="irAdicionar">
+        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+        Novo produto
       </button>
       <div class="field search">
         <label for="busca" class="hint">Buscar produto</label>
@@ -304,8 +304,7 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
     </div>
 
     <div id="v-receber" hidden>
-      <button type="button" class="link voltar" id="rVoltar">‹ Voltar ao estoque</button>
-      <label for="rBip" class="hint">Bipe cada produto que chegou ou busque pelo nome</label>
+      <label for="rBip" class="hint">Bipe cada produto que você comprou ou busque pelo nome</label>
       <div class="bip">
         <input id="rBip" autocomplete="off" enterkeyhint="done" placeholder="Bipe ou busque...">
         <button type="button" class="cam" id="rCam" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
@@ -314,9 +313,9 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
       <div class="carrinho" id="rLinhas"></div>
       <div class="fechar">
         <p class="err" id="rErr" role="alert"></p>
-        <button type="button" class="btn" id="rConfirmar">Confirmar entrada</button>
+        <button type="button" class="btn" id="rConfirmar">Confirmar compra</button>
       </div>
-      <h3>Últimas entradas</h3>
+      <h3>Últimas compras</h3>
       <div id="rEntradas"></div>
     </div>
 
@@ -329,6 +328,7 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
     </div>
 
     <div id="v-add" hidden>
+      <button type="button" class="link voltar" id="addVoltar">‹ Voltar ao estoque</button>
       <form class="form" id="addForm" autocomplete="off">
         <div class="field">
           <label for="aNome">Nome do produto</label>
@@ -380,14 +380,14 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
   <button type="button" role="tab" data-v="vender" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-codigo"/></svg>Vender
   </button>
+  <button type="button" role="tab" data-v="receber" aria-selected="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1"/><circle cx="17" cy="20.5" r="1"/></svg>Comprar
+  </button>
   <button type="button" role="tab" data-v="vendas" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Vendas
   </button>
   <button type="button" role="tab" data-v="avisos" aria-selected="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>Avisos<span class="count" id="count" hidden></span>
-  </button>
-  <button type="button" role="tab" data-v="add" aria-selected="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Adicionar
   </button>
 </nav>
 
@@ -662,7 +662,7 @@ $("cadastroForm").addEventListener("submit", async (e) => {
     const { email } = await api("cadastro", { method: "POST", body: { email: $("cEmail").value, senha: $("cSenha").value } });
     e.target.reset();
     await mostrarApp(email);
-    toast("Conta criada. Cadastre seu primeiro produto em Adicionar.");
+    toast("Conta criada. Cadastre seu primeiro produto em Novo produto.");
   } catch (err) {
     $("cadastroErr").textContent = err.message;
   } finally { btn.disabled = false; }
@@ -685,7 +685,7 @@ $("senhaForm").addEventListener("submit", (e) => {
 });
 
 /* ---------- Abas ---------- */
-const TITULOS = { estoque: "Estoque", vender: "Vender", vendas: "Vendas", avisos: "Avisos", add: "Novo produto", receber: "Receber mercadoria" };
+const TITULOS = { estoque: "Estoque", vender: "Vender", vendas: "Vendas", avisos: "Avisos", add: "Novo produto", receber: "Comprar" };
 function mostrar(v) {
   aba = v;
   for (const k of Object.keys(TITULOS)) $("v-" + k).hidden = k !== v;
@@ -711,7 +711,7 @@ function render() {
     aba === "avisos" ? (baixos.length ? `${baixos.length} ${baixos.length === 1 ? "produto precisa" : "produtos precisam"} ser comprados` : "") :
     aba === "vender" ? "Bipe os produtos, escolha o pagamento e finalize." :
     aba === "vendas" ? "Quanto vendeu e como foi pago." :
-    aba === "receber" ? "O que chegou entra no estoque." :
+    aba === "receber" ? "Compras para o seu estabelecimento. Entram no estoque." :
     "Cadastre um produto e o mínimo para aviso.";
   venda.render(); recebimento.render();
 
@@ -731,7 +731,7 @@ function render() {
         <button type="button" class="step" data-a="mais" aria-label="Somar 1 em ${esc(p.nome)}">+</button>
       </div>
     </div>`;
-  }).join("") : `<p class="empty">${produtos.length ? "Nenhum produto encontrado." : "Nenhum produto ainda. Cadastre o primeiro na aba <strong>Adicionar</strong>."}</p>`;
+  }).join("") : `<p class="empty">${produtos.length ? "Nenhum produto encontrado." : "Nenhum produto ainda. Cadastre o primeiro em <strong>Novo produto</strong>."}</p>`;
 
   const ord = [...baixos].sort((a, b) => a.quantidade / (a.minimo || 1) - b.quantidade / (b.minimo || 1));
   $("avisos").innerHTML = ord.length ? ord.map((p) => {
@@ -1215,8 +1215,8 @@ $("codCriar").addEventListener("click", () => {
 });
 
 /* ---------- Receber mercadoria ---------- */
-$("irReceber").addEventListener("click", () => mostrar("receber"));
-$("rVoltar").addEventListener("click", () => mostrar("estoque"));
+$("irAdicionar").addEventListener("click", () => mostrar("add"));
+$("addVoltar").addEventListener("click", () => mostrar("estoque"));
 $("rConfirmar").addEventListener("click", async () => {
   const btn = $("rConfirmar");
   $("rErr").textContent = "";
@@ -1227,7 +1227,7 @@ $("rConfirmar").addEventListener("click", async () => {
   try {
     const r = await api("entradas", { method: "POST", body: { itens: itens.map(({ p, q }) => ({ id: p.id, quantidade: q })) } });
     r.produtos.forEach(atualizarLocal);
-    toast(`Entrada registrada: ${itens.length} ${itens.length === 1 ? "produto" : "produtos"}`);
+    toast(`Compra registrada: ${itens.length} ${itens.length === 1 ? "produto entrou" : "produtos entraram"} no estoque`);
     recebimento.limpar();
     render(); carregarEntradas();
   } catch (err) { $("rErr").textContent = err.message; }
@@ -1244,7 +1244,7 @@ async function carregarEntradas() {
         <div style="min-width:0"><div class="meta">${quando(e.criada_em)}${e.cancelada_em ? " · cancelada" : ""}</div>
         <div class="itens">${esc(itensTexto(e.itens))}</div></div>
         ${e.cancelada_em ? "" : `<button type="button" class="btn ghost">Cancelar</button>`}
-      </div>`).join("") : `<p class="hint">Nenhuma entrada ainda.</p>`;
+      </div>`).join("") : `<p class="hint">Nenhuma compra ainda.</p>`;
   } catch (err) { toast(err.message); }
 }
 $("rEntradas").addEventListener("click", async (e) => {
@@ -1254,7 +1254,7 @@ $("rEntradas").addEventListener("click", async (e) => {
   try {
     const r = await api(`entradas/${b.closest(".entrada").dataset.id}/cancelar`, { method: "POST" });
     r.produtos.forEach(atualizarLocal); render();
-    toast("Entrada cancelada. O estoque foi ajustado.");
+    toast("Compra cancelada. O estoque foi ajustado.");
   } catch (err) { toast(err.message); }
   carregarEntradas();
 });

@@ -369,7 +369,7 @@ async function remover(env, conta, id) {
 const PAGAMENTOS = ["dinheiro", "pix", "debito", "credito"];
 const MOVIMENTOS = {
   vendas: { tabela: "vendas", itens: "venda_itens", chave: "venda_id", sinal: -1, nome: "venda", nomeCampo: "venda" },
-  entradas: { tabela: "entradas", itens: "entrada_itens", chave: "entrada_id", sinal: 1, nome: "entrada", nomeCampo: "entrada" },
+  entradas: { tabela: "entradas", itens: "entrada_itens", chave: "entrada_id", sinal: 1, nome: "compra", nomeCampo: "entrada" },
 };
 const SOMAR = `UPDATE itens SET quantidade = ROUND(quantidade + ?, 3), atualizado_em = datetime('now')
   WHERE id = ? AND conta_id = ?`;
@@ -542,7 +542,7 @@ async function cancelar(env, conta, mov, id) {
 
 function semEstoqueParaCancelar(item, tem) {
   return `Não dá para cancelar: ${item.nome} só tem ${numero(tem)} ${item.unidade} no estoque ` +
-    `e a entrada foi de ${numero(item.quantidade)}. Parte já foi vendida.`;
+    `e a compra foi de ${numero(item.quantidade)}. Parte já foi vendida.`;
 }
 
 function lerData(v) {

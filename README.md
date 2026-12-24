@@ -18,15 +18,16 @@ abre a aba **Avisos** para ver o que precisa comprar.
   produto; ao confirmar, abre o WhatsApp com a lista pronta (e guarda as quantidades para a próxima vez).
 - **Instala como app** no celular (ícone na tela inicial, abre em tela cheia). No Android aparece o botão
   "Instalar app"; no iPhone, Safari → Compartilhar → "Adicionar à Tela de Início".
-- **Adicionar:** nome, unidade (un, dz, kg, g, L, ml, pct, cx, lata, fardo), quantidade atual e mínimo.
+- **Novo produto** (botão no topo do Estoque): nome, unidade (un, dz, kg, g, L, ml, pct, cx, lata, fardo), quantidade atual e mínimo.
   Opcional: **preço de venda** e **código de barras** (bipa a embalagem ou lê pela câmera).
 - **Vender:** bipa os produtos com o leitor de código de barras (ou busca pelo nome), ajusta a quantidade,
   escolhe **Dinheiro, Pix, Débito ou Crédito** e finaliza. O estoque baixa na hora. Venda maior que o
   estoque é bloqueada, com opção de **corrigir o estoque** ou **vender só o que tem**. O sistema só anota
   a forma de pagamento: não cobra, não liga na maquininha e não emite nota fiscal.
-- **Receber mercadoria** (botão na aba Estoque): bipa o que chegou e o estoque sobe. Cada entrada fica registrada.
+- **Comprar:** aba ao lado de Vender, para o que o próprio estabelecimento comprou. Bipa o que chegou e o
+  estoque sobe. Cada compra fica registrada em "Últimas compras".
 - **Vendas:** total do dia e quanto entrou em cada forma de pagamento, lista das vendas e dias anteriores.
-- **Cancelar** venda ou entrada errada: o estoque é desfeito e o registro fica marcado como cancelado.
+- **Cancelar** venda ou compra errada: o estoque é desfeito e o registro fica marcado como cancelado.
 - **Leitor de código de barras:** qualquer leitor USB ou Bluetooth que funcione como teclado. A câmera do
   celular funciona no Chrome do Android; no iPhone, use um leitor Bluetooth.
 - Todos veem o mesmo estoque. A lista se atualiza sozinha a cada 30 segundos e quando o app volta para a tela.
