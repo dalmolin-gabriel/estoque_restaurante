@@ -18,8 +18,9 @@ abre a aba **Avisos** para ver o que precisa comprar.
   produto; ao confirmar, abre o WhatsApp com a lista pronta (e guarda as quantidades para a próxima vez).
 - **Instala como app** no celular (ícone na tela inicial, abre em tela cheia). No Android aparece o botão
   "Instalar app"; no iPhone, Safari → Compartilhar → "Adicionar à Tela de Início".
-- **Novo produto** (botão no topo do Estoque): nome, unidade (un, dz, kg, g, L, ml, pct, cx, lata, fardo), quantidade atual e mínimo.
-  Opcional: **preço de venda** e **código de barras** (bipa a embalagem ou lê pela câmera).
+- **Produto novo** (dentro da aba Comprar): nome, código de barras (bipa a embalagem ou lê pela câmera),
+  quanto comprou, unidade (un, dz, kg, g, L, ml, pct, cx, lata, fardo), preço de venda e mínimo.
+  O que foi comprado já entra no estoque como uma compra registrada.
 - **Vender:** bipa os produtos com o leitor de código de barras (ou busca pelo nome), ajusta a quantidade,
   escolhe **Dinheiro, Pix, Débito ou Crédito** e finaliza. O estoque baixa na hora. Venda maior que o
   estoque é bloqueada, com opção de **corrigir o estoque** ou **vender só o que tem**. O sistema só anota

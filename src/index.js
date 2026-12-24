@@ -294,12 +294,26 @@ async function criar(request, env, conta) {
   const preco = validarPreco(b.preco_centavos ?? null);
   const codigo = validarCodigo(b.codigo ?? null);
   if (codigo) await codigoLivre(env, conta, codigo, null);
+  const inserir = env.DB.prepare(
+    `INSERT INTO itens (conta_id, nome, unidade, quantidade, minimo, comprar, preco_centavos, codigo)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${COLUNAS}`
+  ).bind(conta.id, nome, unidade, quantidade, minimo, comprar, preco, codigo);
   try {
-    const p = await env.DB.prepare(
-      `INSERT INTO itens (conta_id, nome, unidade, quantidade, minimo, comprar, preco_centavos, codigo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${COLUNAS}`
-    ).bind(conta.id, nome, unidade, quantidade, minimo, comprar, preco, codigo).first();
-    return json({ produto: p }, 201);
+    // Produto novo cadastrado na tela Comprar: o que veio na compra fica registrado
+    // como uma compra, no mesmo lote (ou entra o produto e a compra, ou nada).
+    if (b.registrar_compra === true && quantidade > 0) {
+      const id = crypto.randomUUID();
+      const [res] = await env.DB.batch([
+        inserir,
+        env.DB.prepare("INSERT INTO entradas (id, conta_id, criada_em) VALUES (?, ?, ?)").bind(id, conta.id, new Date().toISOString()),
+        env.DB.prepare(
+          `INSERT INTO entrada_itens (entrada_id, item_id, nome, unidade, quantidade)
+           VALUES (?, (SELECT id FROM itens WHERE conta_id = ? AND nome = ?), ?, ?, ?)`
+        ).bind(id, conta.id, nome, nome, unidade, quantidade),
+      ]);
+      return json({ produto: res.results[0] }, 201);
+    }
+    return json({ produto: await inserir.first() }, 201);
   } catch (e) {
     if (String(e.message).includes("UNIQUE")) throw new ErroUsuario(`${nome} já está cadastrado.`, 409);
     throw e;

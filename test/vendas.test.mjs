@@ -244,3 +244,31 @@ test("cancelar entrada tira do estoque, mas não se já foi vendido", async () =
   assert.equal(await estoque(p.id), 6);
   assert.ok(!(await loja("/api/entradas")).dados.entradas.find((x) => x.id === e2.id).cancelada_em);
 });
+
+/* ---------- Produto novo pela tela Comprar ---------- */
+
+test("produto novo pela compra: cria e registra a compra junto", async () => {
+  const r = await loja("/api/produtos", { method: "POST",
+    body: { nome: "Bolacha", unidade: "pct", quantidade: 24, minimo: 6, preco_centavos: 450, codigo: "7896000000017", registrar_compra: true } });
+  assert.equal(r.status, 201, JSON.stringify(r.dados));
+  assert.equal(r.dados.produto.quantidade, 24);
+  const ultima = (await loja("/api/entradas")).dados.entradas[0];
+  assert.deepEqual(ultima.itens.map((i) => [i.item_id, i.nome, i.quantidade]), [[r.dados.produto.id, "Bolacha", 24]]);
+  // Cancelar essa compra zera o estoque do produto
+  assert.equal((await loja(`/api/entradas/${ultima.id}/cancelar`, { method: "POST" })).status, 200);
+  assert.equal(await estoque(r.dados.produto.id), 0);
+});
+
+test("produto novo pela compra: nome repetido não cria nada", async () => {
+  const antes = (await loja("/api/entradas")).dados.entradas.length;
+  const r = await loja("/api/produtos", { method: "POST", body: { nome: "bolacha", quantidade: 5, registrar_compra: true } });
+  assert.equal(r.status, 409);
+  assert.equal((await loja("/api/entradas")).dados.entradas.length, antes);
+});
+
+test("produto novo pela compra com quantidade 0: só cria, sem compra", async () => {
+  const antes = (await loja("/api/entradas")).dados.entradas.length;
+  const r = await loja("/api/produtos", { method: "POST", body: { nome: "Canudo", quantidade: 0, registrar_compra: true } });
+  assert.equal(r.status, 201);
+  assert.equal((await loja("/api/entradas")).dados.entradas.length, antes);
+});

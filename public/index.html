@@ -254,10 +254,6 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
     <p class="offline" id="offline" hidden>Sem conexão. As alterações não estão sendo salvas.</p>
 
     <div id="v-estoque">
-      <button type="button" class="btn ghost largo" id="irAdicionar">
-        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
-        Novo produto
-      </button>
       <div class="field search">
         <label for="busca" class="hint">Buscar produto</label>
         <input id="busca" type="search" placeholder="Ex.: ovos">
@@ -304,7 +300,11 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
     </div>
 
     <div id="v-receber" hidden>
-      <label for="rBip" class="hint">Bipe cada produto que você comprou ou busque pelo nome</label>
+      <button type="button" class="btn ghost largo" id="irAdicionar">
+        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>
+        Produto novo
+      </button>
+      <label for="rBip" class="hint">Já cadastrado? Bipe cada produto que você comprou ou busque pelo nome</label>
       <div class="bip">
         <input id="rBip" autocomplete="off" enterkeyhint="done" placeholder="Bipe ou busque...">
         <button type="button" class="cam" id="rCam" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
@@ -328,35 +328,11 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
     </div>
 
     <div id="v-add" hidden>
-      <button type="button" class="link voltar" id="addVoltar">‹ Voltar ao estoque</button>
+      <button type="button" class="link voltar" id="addVoltar">‹ Voltar</button>
       <form class="form" id="addForm" autocomplete="off">
         <div class="field">
           <label for="aNome">Nome do produto</label>
-          <input id="aNome" maxlength="60" placeholder="Ex.: Ovos">
-        </div>
-        <div class="field">
-          <label for="aUn">Unidade</label>
-          <select id="aUn" class="unidades"></select>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="aQtd">Quantidade atual</label>
-            <input id="aQtd" type="text" inputmode="decimal" value="0">
-          </div>
-          <div class="field">
-            <label for="aMin">Mínimo (aviso)</label>
-            <input id="aMin" type="text" inputmode="decimal" value="5">
-          </div>
-        </div>
-        <p class="hint">Quando a quantidade chegar no mínimo, o produto aparece em <strong>Avisos</strong> para comprar.</p>
-        <div class="field">
-          <label for="aCompra">Quanto comprar <span class="opcional">(opcional)</span></label>
-          <input id="aCompra" type="text" inputmode="decimal" placeholder="Ex.: 10">
-        </div>
-        <p class="hint">É o que vai na lista de compras. Se deixar em branco, dá para definir depois em Avisos.</p>
-        <div class="field">
-          <label for="aPreco">Preço de venda (R$) <span class="opcional">(opcional)</span></label>
-          <input id="aPreco" type="text" inputmode="decimal" placeholder="Ex.: 3,50">
+          <input id="aNome" maxlength="60" placeholder="Ex.: Paçoca">
         </div>
         <div class="field">
           <label for="aCodigo">Código de barras <span class="opcional">(opcional)</span></label>
@@ -365,9 +341,34 @@ h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 26px 0 6px; }
             <button type="button" class="cam" data-alvo="aCodigo" aria-label="Ler código com a câmera" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icone-cam"/></svg></button>
           </div>
         </div>
-        <p class="hint">Com preço e código, é só bipar o produto para vender ou receber.</p>
+        <div class="row2">
+          <div class="field">
+            <label for="aQtd">Quanto comprou</label>
+            <input id="aQtd" type="text" inputmode="decimal" placeholder="Ex.: 50">
+          </div>
+          <div class="field">
+            <label for="aUn">Unidade</label>
+            <select id="aUn" class="unidades"></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="aPreco">Preço de venda (R$)</label>
+            <input id="aPreco" type="text" inputmode="decimal" placeholder="Ex.: 1,50">
+          </div>
+          <div class="field">
+            <label for="aMin">Mínimo (aviso)</label>
+            <input id="aMin" type="text" inputmode="decimal" value="5">
+          </div>
+        </div>
+        <p class="hint">O que você comprou entra no estoque e fica em <strong>Últimas compras</strong>. Quando o estoque
+          chegar no mínimo, o produto aparece em <strong>Avisos</strong>. Sem preço, o produto não pode ser vendido.</p>
+        <div class="field">
+          <label for="aCompra">Quanto comprar da próxima vez <span class="opcional">(opcional)</span></label>
+          <input id="aCompra" type="text" inputmode="decimal" placeholder="Ex.: 50">
+        </div>
         <p class="err" id="addErr" role="alert"></p>
-        <button class="btn" type="submit">Adicionar produto</button>
+        <button class="btn" type="submit">Cadastrar e registrar compra</button>
       </form>
     </div>
   </section>
@@ -662,7 +663,7 @@ $("cadastroForm").addEventListener("submit", async (e) => {
     const { email } = await api("cadastro", { method: "POST", body: { email: $("cEmail").value, senha: $("cSenha").value } });
     e.target.reset();
     await mostrarApp(email);
-    toast("Conta criada. Cadastre seu primeiro produto em Novo produto.");
+    toast("Conta criada. Cadastre seu primeiro produto na aba Comprar.");
   } catch (err) {
     $("cadastroErr").textContent = err.message;
   } finally { btn.disabled = false; }
@@ -685,7 +686,7 @@ $("senhaForm").addEventListener("submit", (e) => {
 });
 
 /* ---------- Abas ---------- */
-const TITULOS = { estoque: "Estoque", vender: "Vender", vendas: "Vendas", avisos: "Avisos", add: "Novo produto", receber: "Comprar" };
+const TITULOS = { estoque: "Estoque", vender: "Vender", vendas: "Vendas", avisos: "Avisos", add: "Produto novo", receber: "Comprar" };
 function mostrar(v) {
   aba = v;
   for (const k of Object.keys(TITULOS)) $("v-" + k).hidden = k !== v;
@@ -712,7 +713,7 @@ function render() {
     aba === "vender" ? "Bipe os produtos, escolha o pagamento e finalize." :
     aba === "vendas" ? "Quanto vendeu e como foi pago." :
     aba === "receber" ? "Compras para o seu estabelecimento. Entram no estoque." :
-    "Cadastre um produto e o mínimo para aviso.";
+    "Cadastre o produto e quanto você comprou.";
   venda.render(); recebimento.render();
 
   const q = $("busca").value.trim().toLowerCase();
@@ -731,7 +732,7 @@ function render() {
         <button type="button" class="step" data-a="mais" aria-label="Somar 1 em ${esc(p.nome)}">+</button>
       </div>
     </div>`;
-  }).join("") : `<p class="empty">${produtos.length ? "Nenhum produto encontrado." : "Nenhum produto ainda. Cadastre o primeiro em <strong>Novo produto</strong>."}</p>`;
+  }).join("") : `<p class="empty">${produtos.length ? "Nenhum produto encontrado." : "Nenhum produto ainda. Cadastre o primeiro na aba <strong>Comprar</strong>, em <strong>Produto novo</strong>."}</p>`;
 
   const ord = [...baixos].sort((a, b) => a.quantidade / (a.minimo || 1) - b.quantidade / (b.minimo || 1));
   $("avisos").innerHTML = ord.length ? ord.map((p) => {
@@ -953,21 +954,22 @@ $("compraForm").addEventListener("submit", (e) => {
 $("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const nome = $("aNome").value.trim();
-  const quantidade = num($("aQtd").value), minimo = num($("aMin").value);
+  const quantidade = $("aQtd").value.trim() ? num($("aQtd").value) : 0, minimo = num($("aMin").value);
   const btn = e.target.querySelector("button[type=submit]");
   try {
     if (!nome) throw new Error("Escreva o nome do produto.");
-    if (!(quantidade >= 0) || !(minimo >= 0)) throw new Error("Quantidade e mínimo precisam ser números de 0 para cima.");
+    if (!(quantidade >= 0)) throw new Error("Quanto comprou precisa ser um número de 0 para cima.");
+    if (!(minimo >= 0)) throw new Error("O mínimo precisa ser um número de 0 para cima.");
     const comprar = lerComprar($("aCompra").value);
     const preco_centavos = lerPreco($("aPreco").value);
     btn.disabled = true;
     const { produto } = await api("produtos", { method: "POST",
-      body: { nome, unidade: $("aUn").value, quantidade, minimo, comprar, preco_centavos, codigo: $("aCodigo").value } });
+      body: { nome, unidade: $("aUn").value, quantidade, minimo, comprar, preco_centavos, codigo: $("aCodigo").value, registrar_compra: true } });
     atualizarLocal(produto);
     $("addErr").textContent = "";
-    e.target.reset(); $("aQtd").value = 0; $("aMin").value = 5;
-    toast(`${produto.nome} adicionado`);
-    mostrar("estoque");
+    e.target.reset(); $("aMin").value = 5;
+    toast(quantidade > 0 ? `${produto.nome} cadastrado. Compra de ${fmt(quantidade)} ${produto.unidade} registrada.` : `${produto.nome} cadastrado`);
+    mostrar(voltarPara);
   } catch (err) { $("addErr").textContent = err.message; }
   finally { btn.disabled = false; }
 });
@@ -1209,14 +1211,22 @@ $("codRes").addEventListener("click", async (e) => {
 });
 $("codCriar").addEventListener("click", () => {
   $("dlgCodigo").close();
-  mostrar("add");
-  $("aCodigo").value = codigoNovo;
-  $("aNome").focus();
+  novoProduto(codigoNovo);
 });
 
 /* ---------- Receber mercadoria ---------- */
-$("irAdicionar").addEventListener("click", () => mostrar("add"));
-$("addVoltar").addEventListener("click", () => mostrar("estoque"));
+// O cadastro de produto abre a partir do Comprar (ou de um código não cadastrado no Vender)
+// e volta para lá.
+let voltarPara = "receber";
+function novoProduto(codigo = "") {
+  voltarPara = aba === "vender" ? "vender" : "receber";
+  mostrar("add");
+  $("addVoltar").textContent = voltarPara === "vender" ? "‹ Voltar para Vender" : "‹ Voltar para Comprar";
+  $("aCodigo").value = codigo;
+  $("aNome").focus();
+}
+$("irAdicionar").addEventListener("click", () => novoProduto());
+$("addVoltar").addEventListener("click", () => mostrar(voltarPara));
 $("rConfirmar").addEventListener("click", async () => {
   const btn = $("rConfirmar");
   $("rErr").textContent = "";
