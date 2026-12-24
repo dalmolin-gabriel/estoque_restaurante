@@ -1,0 +1,69 @@
+# Vendas com código de barras — design
+
+## Por que
+
+Lojas pequenas (loja de doce, mercadinho) sem sistema de caixa querem que a venda
+baixe o estoque sozinha e querem saber quanto venderam no dia, por forma de pagamento.
+Exemplo do Gabriel: bipa o saco de arroz, o sistema sabe que é arroz porque o código
+foi cadastrado, e desconta do estoque. No fim do dia: "R$ 100 no dinheiro, 15 no Pix,
+30 no débito, 500 no crédito".
+
+## Objetivos
+
+- Produto ganha **preço de venda** e **código de barras** (ambos opcionais).
+- Aba **Vender**: bipar (ou buscar/tocar) produtos, ajustar quantidade, ver o total,
+  escolher a forma de pagamento (Dinheiro, Pix, Débito, Crédito) e finalizar.
+  Finalizar baixa o estoque na hora; Avisos e lista do WhatsApp continuam iguais.
+- Aba **Vendas**: total do dia, total por forma de pagamento, lista das vendas
+  (horário, itens, total). Navegar para dias anteriores.
+- **Cancelar venda**: devolve o estoque; a venda fica marcada "cancelada", nunca apagada,
+  e não entra nos totais.
+
+## Fora do escopo (anti-objetivos)
+
+- Cobrar de verdade: nada de maquininha, Pix com QR code ou dados de cartão.
+  O sistema só **anota** como foi pago.
+- Nota fiscal, troco, fechamento de caixa, desconto, logins por funcionário.
+
+## Decisões
+
+- **Leitor de código de barras**: o leitor USB/Bluetooth funciona como um teclado
+  (digita o código e aperta Enter). A aba Vender tem um campo sempre focado
+  "Bipe ou busque"; Enter com código cadastrado adiciona 1 un do produto à venda.
+  Funciona no computador, Android e iPhone.
+- **Câmera**: botão de câmera onde o navegador tem leitor de código embutido
+  (Chrome no Android, Chrome no computador). No iPhone o botão não aparece
+  nesta versão (precisaria de biblioteca extra); lá vale o leitor Bluetooth ou digitar.
+- **Cada bipe = 1 unidade do produto.** O saco de arroz de 5 kg é cadastrado como
+  "Arroz 5 kg" contado em "un". Produto vendido a granel (kg) entra pela busca e a
+  quantidade é digitada (aceita "0,350").
+- **Código não cadastrado**: mostra "Código não cadastrado" e oferece ligar o código
+  a um produto existente ou criar um produto novo com ele.
+- **Produto sem preço** não pode ser vendido; aparece com "Definir preço".
+- **Venda maior que o estoque** é registrada mesmo assim; o estoque fica em 0.
+- **Dinheiro em centavos inteiros** no banco (evita erro de arredondamento).
+- **Histórico estável**: cada item da venda guarda nome, unidade e preço do momento;
+  editar ou remover o produto depois não muda vendas antigas.
+- **Atomicidade**: registrar a venda, os itens e a baixa de estoque num único
+  `batch` do D1 (transação). Cancelar devolve o estoque no mesmo esquema e só uma vez.
+- **"Hoje"** é o dia no fuso do aparelho: o navegador manda início e fim do dia.
+- Código de barras é único por conta (duas contas podem ter o mesmo código).
+
+## Abordagens consideradas
+
+1. **Só baixa de estoque, sem preço** — simples, mas não dá o total do dia, que foi pedido.
+2. **Venda com preço e forma de pagamento anotada (escolhida)** — dá o relatório pedido
+   sem os riscos de mexer com dinheiro de verdade.
+3. **Caixa completo com maquininha/nota fiscal** — muito maior, depende de terceiros,
+   contador e Fazenda; fica para quando um cliente pedir.
+
+## Tabelas novas
+
+- `itens`: colunas novas `preco_centavos INTEGER NULL CHECK(>=0)`, `codigo TEXT NULL`,
+  índice único `(conta_id, codigo)`.
+- `vendas(id, conta_id, criada_em, pagamento, total_centavos, cancelada_em NULL)`
+- `venda_itens(id, venda_id, item_id NULL, nome, unidade, quantidade, preco_centavos)`
+
+## Para quem construir decidir
+
+Layout exato das abas no celular, textos de ajuda, formato da lista de vendas.
